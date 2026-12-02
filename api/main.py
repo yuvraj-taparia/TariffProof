@@ -336,7 +336,9 @@ def classify_batch(req: BatchRequest):
     fatal: Exception | None = None
     for item, future in zip(req.items, futures):
         try:
-            wait = max(0.0, min(BATCH_ITEM_TIMEOUT_S, deadline - time.monotonic()))
+            # Every row may use the whole request deadline: capping the first rows earlier
+            # made them fail while later rows got more time.
+            wait = max(0.0, deadline - time.monotonic())
             result = future.result(timeout=wait)
         except _FATAL as exc:
             fatal = exc

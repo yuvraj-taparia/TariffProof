@@ -35,10 +35,10 @@ not promise a specific code. The measured accuracy is on the Proof slide.
 ## Click path for the live demo (90 seconds)
 
 1. **Confident answer.** Click the example "Kids rain jacket, woven polyester, PU coated".
-   Point at: the code, "Auto-cleared", the two precedent rulings underneath.
+   Point at: the code, "Suggested code, backed by precedent", the precedent rulings underneath.
    Line: "It does not just name a code. It shows the customs rulings it rests on."
 2. **It asks instead of guessing.** Click the example "Gift set".
-   Point at: "Needs review", the clarifying question.
+   Point at: "Needs your answer", the clarifying question.
    Line: "A broker would ask what is in the box. So does the agent."
 3. **A whole catalogue.** Tab "Check a catalogue", click "Use sample catalogue".
    Point at: items checked, items needing human review, the parcel duty estimate.
