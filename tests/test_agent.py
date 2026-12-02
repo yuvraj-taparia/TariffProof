@@ -214,6 +214,28 @@ def test_agent_cannot_ask_twice(monkeypatch):
     assert "cannot be asked again" in fake.calls[1]["messages"][-1]["content"]
 
 
+@pytest.mark.parametrize("text", ["Gift set", "Assorted accessories bundle", "a box of various items", "kit", "???"])
+def test_description_that_names_no_product_gets_a_question_without_a_model_call(monkeypatch, text):
+    fake = use(monkeypatch, [final({**GOOD, "confidence": 0.99})])   # a model that would happily guess
+    result = agent.classify(text)
+    assert_contract(result)
+    assert result["abstain"] is True and result["question"] and result["code6"] is None
+    assert fake.calls == [] and result["cost_usd"] == 0
+
+
+@pytest.mark.parametrize("text", ["Yoga mat", "Gift set of three stainless steel kitchen knives", "Bambus-Zahnbürste"])
+def test_real_product_descriptions_reach_the_model(monkeypatch, text):
+    fake = use(monkeypatch, [SEARCH_JACKET, final(GOOD)])
+    agent.classify(text, model=FAST)
+    assert len(fake.calls) == 2
+
+
+def test_vague_description_with_an_answer_reaches_the_model(monkeypatch):
+    fake = use(monkeypatch, [SEARCH_JACKET, final(GOOD)])
+    result = agent.classify("Gift set", answers={"What is it?": "a boys rain jacket of coated polyester"}, model=FAST)
+    assert len(fake.calls) == 2 and result["code6"] == "621040"
+
+
 # ---------- failure handling ----------
 
 @pytest.mark.parametrize("error", [TimeoutError("slow"), ConnectionError("down"), RuntimeError("500"), KeyError("choices")])

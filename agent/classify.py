@@ -22,6 +22,7 @@ import copy
 import json
 import logging
 import os
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -93,6 +94,25 @@ _FINAL_NUDGE = (
     "If the evidence is not sufficient, set \"abstain\": true."
 )
 _JSON_MODE = {"type": "json_object"}
+
+# Descriptions made only of these words name no product at all ("gift set", "assorted
+# accessories bundle"). Live testing showed the model answers them confidently anyway, so the
+# question is asked deterministically, before any model call.
+_VAGUE_WORDS = frozenset((
+    "gift gifts set sets bundle bundles kit kits assorted assortment accessories accessory misc "
+    "miscellaneous various items item mixed pack packs package box boxes stuff things thing "
+    "products product goods sample samples other general merchandise lot parcel order article articles"
+).split())
+_FILLER_WORDS = frozenset("a an the of and or for with in to my our some new one two".split())
+_VAGUE_QUESTION = (
+    "What exactly is the product? Say what it is, what it is mainly made of and what it is used "
+    "for. For a set, list each item in it."
+)
+
+
+def too_vague(description: str) -> bool:
+    words = [w for w in re.findall(r"[^\W\d_]{2,}", description.lower()) if w not in _FILLER_WORDS]
+    return not words or all(word in _VAGUE_WORDS for word in words)
 _NO_MORE_QUESTIONS = (
     "The user has already answered a clarifying question and cannot be asked again. "
     "Decide with the information you have, or abstain."
@@ -180,6 +200,12 @@ def _classify_mock(description: str, answers: dict[str, str]) -> dict:
 
 def _classify_live(description: str, answers: dict[str, str], model: str | None) -> dict:
     """Run the agent on the fast model; escalate once to the strong model if it is unsure."""
+    if not answers and too_vague(description):
+        return _abstention(
+            model or llm.fast_model(), 0.0,
+            "The description does not say what the product is, so the agent asks instead of guessing.",
+            question=_VAGUE_QUESTION,
+        )
     if model:
         return _run_agent(description, answers, model)
 
