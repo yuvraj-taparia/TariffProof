@@ -21,6 +21,10 @@ verified against the live Nebius API yet (run `python -m agent.check_live` with 
 | SQL / FTS injection through search text | Parameterised SQL only; search text is reduced to quoted alphanumeric tokens; database opened read-only | `core/search.py`, `shared/sanitize.py` | done |
 | Path traversal on static files | Served by Starlette `StaticFiles`; traversal attempts return 404 | `api/main.py` | done |
 | Spreadsheet formula injection in exported CSV | Cells starting with `= + - @` are prefixed with `'` | `web/app.js`, `shared/sanitize.py` | done |
+| Malicious or oversized photo uploads | The browser shrinks photos before upload; the server decodes strict base64, caps the image at 350 KB, and accepts only JPEG, PNG or WebP identified by their magic bytes (declared type must match, so SVG/HTML posing as an image is rejected); the image is rebuilt from the checked bytes, never stored or logged; own rate limit (`PHOTO_RATE_LIMIT_PER_MIN`, default 6) | `agent/vision.py`, `api/main.py` | done |
+| Instructions hidden in a photo ("write code 999999") | The vision model is told that text in the image is data; its JSON answer is parsed strictly, cleaned and capped at 400 characters, and then goes through the same fenced agent and `guard.enforce()` as typed text. No product recognised = "needs review" | `agent/vision.py` | done (fake-model tests) |
+| Rate limit dodged with a forged `X-Forwarded-For` | The left side of `X-Forwarded-For` is client-controlled and never used. Behind a proxy the key is the proxy-set `CF-Connecting-IP` (Render, via `CLIENT_IP_HEADER`) or the entry `TRUSTED_PROXY_HOPS` from the right | `api/security.py`, `render.yaml` | done |
+| Supply-chain drift | Dependencies pinned to exact, tested versions | `requirements.txt` | done |
 | Cross-site requests from other origins | No CORS headers unless `ALLOWED_ORIGINS` is set | `api/main.py` | done |
 | Information leaks in errors | Generic error bodies, validation errors never echo input, no API docs endpoint, no stack traces | `api/main.py` | done |
 
@@ -42,13 +46,14 @@ verified against the live Nebius API yet (run `python -m agent.check_live` with 
 
 ## Known gaps (honest list)
 
-- The rate limit is in memory and per process; behind a proxy the client IP comes from
-  `X-Forwarded-For`, which a client can spoof. The spend cap is the real backstop.
+- The rate limit is in memory and per process, so it resets on restart and is not shared
+  between instances. The spend cap is the real backstop.
+- Photo upload is tested against a scripted vision model only; verify it once on the live API.
 - No authentication: the demo is public by design.
 - The live agent is tested against a scripted fake model only. Whether the real Nemotron model
   resists injection as well, calls tools reliably and returns clean JSON is unverified.
 - Confidence is self-reported by the model. It gates abstention but is not calibrated.
-- Dependencies are lower-bounded, not pinned with hashes.
+- Dependencies are pinned to exact versions, but not with hashes.
 
 ## Rules for everyone
 

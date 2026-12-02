@@ -26,16 +26,33 @@ SECURITY_HEADERS = {
 }
 
 
+def _proxy_hops() -> int:
+    try:
+        return max(1, min(5, int(os.getenv("TRUSTED_PROXY_HOPS", "1"))))
+    except ValueError:
+        return 1
+
+
 def client_ip(request) -> str:
     """Rate-limit key. X-Forwarded-For is honoured only when TRUST_PROXY=1.
 
-    The left-most XFF entry can be spoofed by a client, so the rate limit is a courtesy
-    throttle. The hard protection for the API key is MAX_SPEND_USD in agent/llm.py.
+    A client can put anything at the left of X-Forwarded-For; each proxy only appends. So the
+    trustworthy entry is the one our own proxy added: counted from the right, TRUSTED_PROXY_HOPS
+    entries in (1 for one proxy; 2 on Render, where Cloudflare's edge is added after the client). Fake left-hand entries are ignored, so a
+    client cannot dodge the rate limit by sending a new fake IP with every request.
+    The hard protection for the API key is still MAX_SPEND_USD in agent/llm.py.
     """
     if os.getenv("TRUST_PROXY") == "1":
-        forwarded = request.headers.get("x-forwarded-for", "")
-        if forwarded:
-            return forwarded.split(",")[0].strip()[:64] or "unknown"
+        # On Render, Cloudflare sits in front and overwrites CF-Connecting-IP with the real client
+        # address, so that header cannot be forged through it. Set CLIENT_IP_HEADER to use it.
+        header = os.getenv("CLIENT_IP_HEADER", "").strip().lower()
+        if header:
+            value = request.headers.get(header, "").strip()
+            if value and "," not in value:
+                return value[:64]
+        hops = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
+        if hops:
+            return hops[-min(_proxy_hops(), len(hops))][:64]
     return request.client.host if request.client else "unknown"
 
 

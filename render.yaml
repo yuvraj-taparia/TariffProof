@@ -10,5 +10,11 @@ services:
         value: mock
       - key: TRUST_PROXY
         value: "1"
+      # Render = Cloudflare -> Render proxy. Cloudflare sets CF-Connecting-IP to the real client;
+      # X-Forwarded-For arrives as "<client>, <cloudflare edge>", so the client is 2 hops from the right.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: TRUSTED_PROXY_HOPS
+        value: "2"
       - key: NEBIUS_API_KEY
         sync: false

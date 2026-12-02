@@ -1,0 +1,8 @@
+Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value,Variant SKU,Variant Price
+kids-rain-jacket,Kids Rain Jacket,"<p>Hooded rain jacket for children. <strong>100% woven polyester</strong> with a PU coating, taped seams.</p>",Sample Shop,Apparel & Accessories > Clothing > Outerwear,Jacket,"kids, rain",TRUE,Size,4-5Y,RJ-104-4,39.00
+kids-rain-jacket,,,,,,,,Size,6-7Y,RJ-104-6,39.00
+kids-rain-jacket,,,,,,,,Size,8-9Y,RJ-104-8,39.00
+over-ear-headphones,Wireless Over-Ear Headphones,"<p>Bluetooth over-ear headphones with built-in microphone &amp; 30h battery.</p>",Sample Shop,Electronics > Audio > Headphones,Headphones,audio,TRUE,Color,Black,HP-010-BLK,59.00
+over-ear-headphones,,,,,,,,Color,White,HP-010-WHT,59.00
+true-wireless-earbuds,True Wireless Earbuds,<p>In-ear earbuds with charging case.</p>,Sample Shop,Electronics > Audio > Headphones,Earbuds,audio,TRUE,Title,Default Title,HP-044,29.00
+mystery-gift-box,Mystery Gift Box,<p>A surprise selection of our favourite items.</p>,Sample Shop,,Gift set,gift,TRUE,Title,Default Title,GS-900,25.00

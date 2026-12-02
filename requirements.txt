@@ -1,6 +1,7 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-pydantic>=2.7
-openai>=1.40
-httpx>=0.27
-pytest>=8.0
+# Exact versions, tested together (pytest green on 2 Dec 2026). Bump deliberately, not by accident.
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.13.5
+openai==3.62.2
+httpx==0.29.0
+pytest==9.1.1

@@ -93,19 +93,32 @@
                 <button type="button" class="link example">Gift set</button></span>
             </div>
           </form>
+          <div class="photo-box">
+            <label for="photo-file">Or classify from a product photo</label>
+            <div class="row">
+              <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp">
+              <img id="photo-preview" class="photo-preview" alt="Your photo" hidden>
+            </div>
+            <p class="hint">Product only: no people, labels with addresses or documents. Nemotron 3.5 Super VL
+              describes the photo once; the photo is not stored. The description is then classified like typed text.</p>
+          </div>
           <p id="single-error" class="error" hidden></p>
           <div id="single-result"></div>
         </section>
 
         <section id="panel-batch" class="panel" hidden>
-          <p>Upload a CSV with a <code>description</code> column (optional <code>sku</code>). Up to 200 rows, 1 MB.
+          <p>Upload a CSV with a <code>description</code> column (optional <code>sku</code>), or a
+            <b>Shopify product export</b> exactly as Shopify gives it (Products, Export): we read title, type,
+            category and description, and merge variants into one product. Up to 200 products, 1 MB.
             Treat the upload as one parcel: we count the distinct tariff subheadings and estimate the EU low-value duty.</p>
           <div class="row">
             <input type="file" id="csv-file" accept=".csv,text/csv">
             <button type="button" id="csv-sample" class="secondary">Use sample catalogue</button>
+            <button type="button" id="shopify-sample" class="secondary">Use Shopify sample</button>
             <button type="button" id="csv-export" class="secondary" hidden>Download results (CSV)</button>
           </div>
           <p id="batch-error" class="error" hidden></p>
+          <p id="batch-source" class="meta" hidden></p>
           <div id="batch-summary"></div>
           <div id="batch-result" class="table-wrap"></div>
         </section>
@@ -116,12 +129,13 @@
         </section>
 
         <section id="panel-soon" class="panel" hidden>
-          <p>Not built yet. This is what comes next.</p>
+          <p>What is new, and what comes next.</p>
           <div class="cards">
-            <div class="card muted"><h3>Photo upload</h3><p>Classify from a product photo with Nemotron 3.5 Super VL.</p><span class="pill">Planned</span></div>
-            <div class="card muted"><h3>EU 8-digit CN codes</h3><p>Extend from the global 6 digits to the EU Combined Nomenclature.</p><span class="pill">Planned</span></div>
-            <div class="card muted"><h3>Broker handoff</h3><p>Send items flagged for review to a licensed customs broker with the evidence attached.</p><span class="pill">Planned</span></div>
-            <div class="card muted"><h3>Shop connectors</h3><p>Pull a catalogue straight from a shop system.</p><span class="pill">Planned</span></div>
+            <div class="card"><h3>Photo upload</h3><p>Classify from a product photo: Nemotron 3.5 Super VL describes it, the agent classifies it. In the Classify tab.</p><span class="pill new">New</span></div>
+            <div class="card"><h3>Broker handoff</h3><p>Items flagged for review come with a ready evidence pack to copy or download for your customs broker.</p><span class="pill new">New</span></div>
+            <div class="card"><h3>Shopify import</h3><p>Drop in a Shopify product export as it is. Variants are merged into one product. In the Catalogue tab.</p><span class="pill new">New</span></div>
+            <div class="card muted"><h3>EU 8-digit CN codes</h3><p>Extend from the global 6 digits to the EU Combined Nomenclature, once EU tariff data is in the index.</p><span class="pill">Planned</span></div>
+            <div class="card muted"><h3>Direct shop sync</h3><p>A Shopify app that classifies new products as they are added, without an export.</p><span class="pill">Planned</span></div>
           </div>
         </section>
       </div>

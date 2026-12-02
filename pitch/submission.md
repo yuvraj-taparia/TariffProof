@@ -31,6 +31,9 @@ HS code with a confidence score and the rulings it rests on, in their original w
 material or intended use is missing it asks one clarifying question, as a broker would. If it is
 still unsure it says "needs review" and keeps the item out of the duty estimate. For a catalogue
 it shows how many items were cleared, how many need a human, and the estimated EU duty.
+A Shopify product export can be dropped in exactly as Shopify produces it, a product photo can
+replace typing, and every item flagged for review comes with an evidence pack the seller can hand
+straight to their customs broker.
 
 Our user is the owner or operations lead of a small online shop or a 3PL. What they get is a
 defensible code per product in seconds, and a clear list of the few items worth a broker's time.
@@ -124,10 +127,13 @@ A wrong customs code costs a seller money, so the product is built to be wrong s
   are rejected before they reach the user.
 - Product text is treated as data. Input is fenced and stripped of hidden characters, the agent
   has a fixed allowlist of three tools and a hard step limit, and prompt-injection cases are part
-  of the automated test suite (128 tests). An input that names no product at all ("gift set")
+  of the automated test suite (158 tests). An input that names no product at all ("gift set")
   gets a clarifying question before any model call.
 - Privacy. The product needs product descriptions only and tells users not to enter personal
   data. Request bodies are not logged and nothing is stored. The API key lives server-side.
+  Product photos are shrunk in the browser, checked by content (JPEG, PNG or WebP only, so no
+  SVG or HTML disguised as an image), described once by the model and never stored; the user is
+  told to photograph the product only, without people or address labels.
 - Abuse and cost. Rate limits, request size limits and a hard spend cap protect the public demo.
 - Measured limits, stated in the product. When the agent answers on its own it is right at
   6 digits in 70% of cases (400 held-out rulings). So the product calls its output a suggested
@@ -165,8 +171,9 @@ How we push it.
   when the first answer does not clear the guardrail.
 - The model's output is never trusted blindly: citations are checked against what the agent
   retrieved, codes are validated, and weak answers become abstentions.
-- Next step already scoped: Nemotron 3.5 Super VL reading a product photo, so a seller can
-  classify from a picture.
+- Photo input: Nemotron 3.5 Super VL turns a product photo into a short product description,
+  which then runs through the same agent and guardrails as typed text. Built and covered by
+  tests against a scripted model; `[[verify once on the live API before claiming it on stage]]`.
 
 Result, measured on 400 held-out customs rulings: the Nemotron agent gets the 6-digit code right
 in 65.25% of cases (95% interval 60.5 to 69.75) and the 10-digit code in 50.5%, for $1.62 per

@@ -58,6 +58,7 @@ Frozen, change only with all three agreeing: `contract/`, `shared/`, `tests/test
 | `GET /api/health` | `{status, mode, index}` |
 | `POST /api/classify` | `{description, answers?}` -> ClassifyResponse (see `contract/schema.json`) |
 | `POST /api/batch` | `{items: [{sku?, description}]}` (max 200) -> results + parcel duty estimate |
+| `POST /api/classify-photo` | `{image: data URL (JPEG/PNG/WebP, max 350 KB)}` -> `{description, result}`: Super VL describes the photo, then the normal agent |
 | `GET /api/eval` | contents of `eval/results.json` |
 
 ## Security

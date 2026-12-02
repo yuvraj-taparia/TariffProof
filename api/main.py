@@ -25,7 +25,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent import guard
+from agent import guard, vision
 from agent.classify import classify, mode
 from agent.llm import BudgetExceeded, LLMUnavailable
 from api.security import SECURITY_HEADERS, BodySizeLimitMiddleware, RateLimiter, client_ip
@@ -71,6 +71,7 @@ def _int_env(name: str, default: int) -> int:
 
 classify_limiter = RateLimiter(_int_env("RATE_LIMIT_PER_MIN", 30))
 batch_limiter = RateLimiter(_int_env("BATCH_RATE_LIMIT_PER_MIN", 3))
+photo_limiter = RateLimiter(_int_env("PHOTO_RATE_LIMIT_PER_MIN", 6))
 
 @contextlib.asynccontextmanager
 async def _lifespan(_app: FastAPI):
@@ -209,6 +210,17 @@ class Parcel(BaseModel):
     rule_note: str
 
 
+class PhotoRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # base64 inflates by 4/3; the decoded image is capped again in agent/vision.py
+    image: str = Field(min_length=32, max_length=vision.MAX_IMAGE_BYTES * 4 // 3 + 64)
+
+
+class PhotoResponse(BaseModel):
+    description: str | None
+    result: ClassifyResponse
+
+
 class BatchResponse(BaseModel):
     results: list[BatchRow]
     parcel: Parcel
@@ -299,6 +311,31 @@ def classify_batch(req: BatchRequest):
             "rule_note": DUTY_RULE_NOTE,
         },
     }
+
+
+@app.post("/api/classify-photo", response_model=PhotoResponse, dependencies=[Depends(_limit(photo_limiter))])
+def classify_photo(req: PhotoRequest):
+    """Photo -> description (Nemotron 3.5 Super VL) -> the normal agent. The photo is never stored."""
+    started = time.monotonic()
+    try:
+        description, cost = vision.describe(req.image)
+    except vision.BadImage:
+        raise HTTPException(status_code=422, detail="Unsupported image. Use a JPEG, PNG or WebP photo under 350 KB.")
+    except _FATAL as exc:
+        raise _http_error(exc)
+
+    if description is None:
+        result = guard.enforce(
+            {"reasoning": "No product could be recognised in this photo. Describe the product in text, "
+                          "including what it is made of and what it is used for.", "model": vision.vision_model()},
+            search.ruling_exists,
+        )
+        result["mode"] = mode()
+    else:
+        result = _run(description)
+    result["cost_usd"] = round(result["cost_usd"] + cost, 6)
+    result["latency_ms"] = int((time.monotonic() - started) * 1000)
+    return {"description": description, "result": result}
 
 
 @app.get("/api/eval")

@@ -169,3 +169,15 @@ footer { max-width: 1180px; margin: 56px auto 0; padding: 24px max(4vw, 16px) 40
   .steps { grid-template-columns: minmax(0, 1fr); }
   .panel-card { padding: 4px 16px 18px; }
 }
+
+/* ---------- photo, broker pack, roadmap ---------- */
+.photo-box { margin-top: 20px; padding: 16px; border: 1px dashed var(--line); border-radius: 16px; background: var(--bg); }
+.photo-box label { margin-bottom: 0; }
+.photo-box .hint { margin: 8px 0 0; }
+.photo-preview { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.seen { margin: 0 0 4px; font-size: .95rem; }
+.seen b { font-weight: 600; }
+.broker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.broker .meta { flex: 1 1 220px; }
+.pill.new { background: var(--ok-bg); color: var(--ok); border-color: transparent; font-weight: 600; }
+#panel-soon .cards { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
