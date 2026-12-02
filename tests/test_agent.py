@@ -204,7 +204,32 @@ def test_ask_user_returns_the_question(monkeypatch):
     result = agent.classify("Jacket")
     assert_contract(result)
     assert result["abstain"] is True and result["question"] == "Is the fabric knitted or woven?"
-    assert len(fake.calls) == 1                     # no escalation while waiting for the user
+    assert [c["model"] for c in fake.calls] == [FAST, STRONG]   # both models need the answer
+    assert result["cost_usd"] == pytest.approx(0.002)
+
+
+def test_strong_model_settles_a_question_the_fast_model_asked(monkeypatch):
+    def by_model(messages, kwargs):
+        if kwargs["model"] == FAST:
+            return tools(tool_call("ask_user", {"question": "Is the fabric knitted or woven?"}))
+        return final(GOOD) if any(m["role"] == "tool" for m in messages) else SEARCH_JACKET
+    fake = use(monkeypatch, [by_model])
+    result = agent.classify("Boys rain jacket, woven polyester")
+    assert_contract(result)
+    assert result["abstain"] is False and result["question"] is None
+    assert result["code6"] == "621040" and result["model"] == STRONG
+    assert [c["model"] for c in fake.calls] == [FAST, STRONG, STRONG]
+
+
+def test_question_stands_when_the_strong_model_cannot_settle_it(monkeypatch):
+    def by_model(messages, kwargs):
+        if kwargs["model"] == FAST:
+            return tools(tool_call("ask_user", {"question": "Is the fabric knitted or woven?"}))
+        return final({**GOOD, "confidence": 0.2})          # strong model abstains without asking
+    use(monkeypatch, [by_model])
+    result = agent.classify("Jacket")
+    assert result["abstain"] is True and result["question"] == "Is the fabric knitted or woven?"
+    assert result["code6"] is None and result["model"] == FAST
 
 
 def test_agent_cannot_ask_twice(monkeypatch):

@@ -218,7 +218,10 @@ def _classify_live(description: str, answers: dict[str, str], model: str | None)
         return first
     second = _run_agent(description, answers, strong)
     total_cost = _cost(first) + _cost(second)
-    best = second if _quality(second) >= _quality(first) else first
+    if first.get("question") and not _quality(second)[0]:
+        best = first  # the strong model could not settle it either: the question stands
+    else:
+        best = second if _quality(second) >= _quality(first) else first
     best["cost_usd"] = total_cost
     best["_transient"] = bool(first.get("_transient")) and bool(second.get("_transient"))
     return best
@@ -238,10 +241,15 @@ def _quality(raw: dict) -> tuple:
 
 
 def _should_escalate(raw: dict) -> bool:
-    if raw.get("question"):          # waiting for the user, a bigger model does not help
-        return False
-    checked = guard.enforce(raw, search.ruling_exists)
-    return checked["abstain"]
+    """Every answer that does not clear the guard gets a second opinion, a question included.
+
+    The fast model sometimes asks for a detail the description already gives. Measured on the
+    400 held-out rulings (core/eval_escalate.py, 2 Dec 2026): of the 25 items where it asked,
+    the strong model settled 16 and was right on 10, with no correct answer lost, and it still
+    asked on under-specified inputs such as "Jacket" or "Shoes". The user only sees a question
+    when both models need the answer.
+    """
+    return guard.enforce(raw, search.ruling_exists)["abstain"]
 
 
 def _abstention(model: str, cost: float, reasoning: str, transient: bool = False, question: str | None = None) -> dict:
