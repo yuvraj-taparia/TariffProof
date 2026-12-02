@@ -52,6 +52,14 @@ document.querySelectorAll(".tab").forEach((tab) => {
   });
 });
 
+// Header and hero links open the matching tab, then the browser scrolls to #tool.
+document.querySelectorAll("[data-open-tab]").forEach((link) => {
+  link.addEventListener("click", () => {
+    const tab = document.querySelector(`.tab[data-tab="${link.dataset.openTab}"]`);
+    if (tab) tab.click();
+  });
+});
+
 // ---------- single product ----------
 
 function renderResult(container, result, description) {
