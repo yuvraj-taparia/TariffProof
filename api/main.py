@@ -78,8 +78,44 @@ photo_limiter = RateLimiter(_int_env("PHOTO_RATE_LIMIT_PER_MIN", 6))
 async def _lifespan(_app: FastAPI):
     # First start on a new host: build the ruling index from the bundled corpus in the background.
     # The server answers immediately (mock rulings) and switches to the real index when it is ready.
-    threading.Thread(target=search.ensure_index, name="index-build", daemon=True).start()
+    threading.Thread(target=_start_up, name="index-build", daemon=True).start()
     yield
+
+
+WARM_EXAMPLES = (
+    "Kids rain jacket, woven polyester, PU coated",
+    "Wireless Bluetooth headphones with microphone",
+)
+
+
+def _start_up() -> None:
+    """Build the index, then answer the demo examples once so they are served from memory.
+
+    A restart or redeploy empties the answer cache, and the first live answer takes 5 to 30
+    seconds. Warming the examples and the sample catalogue here means a visitor never pays
+    that wait for them. Live mode only, real index only, three at a time, about 5 cents per
+    start. Set WARMUP=0 to switch it off. Any failure is ignored: this is a convenience.
+    """
+    try:
+        if search.ensure_index() != "sqlite" or mode() != "live" or os.getenv("WARMUP", "1") != "1":
+            return
+        import csv
+
+        with open(WEB_DIR / "sample.csv", encoding="utf-8", newline="") as handle:
+            sample = [row.get("description", "").strip() for row in csv.DictReader(handle)]
+        todo = [text for text in (*WARM_EXAMPLES, *sample) if len(text) >= 3][:30]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3, thread_name_prefix="warm") as pool:
+            done = sum(1 for _ in pool.map(_warm_one, todo))
+        log.info("warm-up finished: %d items", done)
+    except Exception as exc:  # never let warm-up affect the service
+        log.warning("warm-up stopped: %s", type(exc).__name__)
+
+
+def _warm_one(description: str) -> None:
+    try:
+        classify(description)
+    except Exception:
+        pass
 
 
 app = FastAPI(title="TariffProof", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
