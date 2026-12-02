@@ -21,7 +21,7 @@ idle and the first request can take 50 seconds or more. Check the badge top righ
 | 2:45 | 4 How it works | The Nemotron agent on Nebius Token Factory and its three tools. |
 | 3:15 | 5 Proof | Read the table. State only what it shows. |
 | 3:50 | 6 Responsible design | Abstains, grounded citations, human in the loop. |
-| 4:20 | 7 Business | Who pays, price against incumbents, next steps. |
+| 4:20 | 7 Business | Who pays, price against incumbents (about 2 cents an item against their 2.5 to 5), broker referral fee, next steps. |
 | 4:50 | 8 Close | The link. Thank you. |
 
 ## Click path for the live demo (90 seconds)

@@ -135,3 +135,38 @@ How we push it.
   classify from a picture.
 
 Result: `[[measured accuracy, cost and latency of the Nemotron agent from eval/results.json]]`.
+
+---
+
+## Business model (not a form field: use in field 2 if there is room, on slide 7 and in Q&A)
+
+Who pays: small sellers outside the EU (UK, China, Turkey, US) shipping low-value parcels to EU
+consumers, and the 3PLs and shipping platforms that file customs data for them. The EUR 3 duty
+counts distinct tariff classifications, so every product in their catalogue needs a code, and a
+wrong code means overpaying, held parcels or a correction. From 1 July 2028 the flat duty ends
+and normal classification-based duty rates apply, so the code matters more, not less.
+
+Proposed pricing (proposal, not yet tested with customers):
+
+| Plan | Price | Includes | Per item |
+|---|---|---|---|
+| Free | EUR 0 | 25 items a month, single classify | - |
+| Starter | EUR 19 / month | 1,000 items, catalogue check, CSV export | about 1.9 cents |
+| Growth | EUR 79 / month | 10,000 items, API, re-check when rules change | about 0.8 cents |
+| Pay as you go | EUR 0.02 per item | one-off catalogue checks, no subscription | 2 cents |
+| Platforms (3PLs, marketplaces) | volume contract | API, bulk, SLA | negotiated |
+
+Second revenue line: broker handoff. Items flagged "needs review" go to a licensed customs broker
+with the evidence attached; we take a referral fee per item. Abstaining is a product feature and
+a revenue source, not just a safety measure.
+
+Why the margin holds: incumbent classification plans work out at 2.5 to 5 cents per item (Zonos
+public pricing, read 2 December 2026). Our model cost per classification on open Nemotron models
+via Token Factory is well under one cent: `[[replace with measured cost per 1,000 from
+eval/results.json]]`. We can price below the incumbents and still keep most of each sale.
+
+Go to market: free tier and CSV upload for direct sign-ups, then shop-system apps (Shopify first),
+then the API for 3PLs and brokers, where one contract brings thousands of sellers.
+
+One-liner: "The EU's new per-item duty made every customs code a cost decision. TariffProof gives
+small sellers the right code in seconds, with the customs rulings to back it, for about two cents."
