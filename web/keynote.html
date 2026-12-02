@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TariffProof · Keynote</title>
+  <link rel="preload" href="fonts/inter-latin-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="keynote.css">
+</head>
+<body>
+<main id="stage" aria-live="polite">
+
+  <section class="slide center" aria-label="Title">
+    <div class="glow"></div>
+    <p class="eyebrow r">Accel AI Innovate Berlin · Future Founders</p>
+    <h1 class="mega z d1">TariffProof</h1>
+    <p class="sub r d3 mt36 w1300">Customs codes with proof, for the sellers incumbents price out.</p>
+    <p class="small r d5 mt56">Team Schrödinger’s Code · NVIDIA Nemotron on Nebius Token Factory</p>
+    <aside>0:00 — One sentence: customs codes with proof, for the sellers incumbents price out.</aside>
+  </section>
+
+  <section class="slide foot" aria-label="Problem" hidden>
+    <p class="eyebrow r">Problem · since July 1, 2026</p>
+    <h2 class="h r d1">Every small parcel into the EU<br>now needs a customs code.</h2>
+    <div class="row gap80 mt96">
+      <div class="stat grow z d2"><p class="big">€3</p><p class="body">duty per item on parcels up to €150. An item is a distinct tariff code: five T-shirts cost €3, T-shirts plus a watch €6.</p></div>
+      <div class="stat grow z d3"><p class="big">2,000</p><p class="body">codes to get right for a seller with 2,000 products. The code now sets the bill.</p></div>
+      <div class="stat grow z d4"><p class="big">$250+</p><p class="body">for 10,000 classifications with today’s tools ($250–$500 at Zonos), or a broker by the hour.</p></div>
+    </div>
+    <p class="source f d6">Council Regulation (EU) 2026/382, in force until July 1, 2028. European Commission (DG TAXUD, Access2Markets). Zonos public pricing, read December 2, 2026.</p>
+    <aside>0:20 — The EU duty on small parcels, why every item now needs a code, what it costs today.</aside>
+  </section>
+
+  <section class="slide" aria-label="Product" hidden>
+    <p class="eyebrow r">Product</p>
+    <h2 class="h r d1">Paste a product. Get the code,<br>and the rulings that back it.</h2>
+    <div class="row mt80">
+      <div class="card r d2"><p class="num">01</p><h3>Classify</h3><p class="body">6-digit HS code with a confidence score, for one product or a whole catalogue.</p></div>
+      <div class="card r d3"><p class="num">02</p><h3>Prove</h3><p class="body">Every code cites real precedent customs rulings, in their original wording.</p></div>
+      <div class="card r d4"><p class="num">03</p><h3>Refuse to guess</h3><p class="body">Asks when material or use is missing. Flags the rest for a human broker.</p></div>
+    </div>
+    <p class="r d5 mt56"><a class="btn" href="/" target="_blank" rel="noopener">Open live demo →</a></p>
+    <aside>1:00 — Three promises, then click “Open live demo”. 90 seconds: rain jacket, gift set, sample catalogue.</aside>
+  </section>
+
+  <section class="slide" aria-label="How it works" hidden>
+    <p class="eyebrow r">How it works · Nebius Token Factory</p>
+    <h2 class="h r d1">An agent with three tools.</h2>
+    <div class="flow">
+      <div class="card r d2"><h3>Product text</h3><p class="body">Treated as data, never as instructions</p></div>
+      <div class="arrow f d3" aria-hidden="true">→</div>
+      <div class="card strong r d3"><h3>Nemotron agent</h3><p class="body">Open-weight, served by Token Factory</p></div>
+      <div class="arrow f d4" aria-hidden="true">→</div>
+      <div class="card r d4"><h3>Guardrail</h3><p class="body">Drops invented rulings, forces abstention</p></div>
+      <div class="arrow f d5" aria-hidden="true">→</div>
+      <div class="card r d5"><h3>Code + rulings</h3><p class="body">Or a question, or “needs review”</p></div>
+    </div>
+    <div class="row mt40">
+      <div class="card r d5"><h3>Three tools, nothing else</h3><p class="body">Search rulings, read one ruling, ask the user. At most four rounds.</p></div>
+      <div class="card r d6"><h3>18,006 real rulings</h3><p class="body">US CBP open data, indexed inside the service. No ruling, no answer.</p></div>
+      <div class="card r d6"><h3>Two model tiers</h3><p class="body">Nemotron 3.5 Lightning first, Nemotron 3.5 Super VL when unsure.</p></div>
+    </div>
+    <aside>2:45 — The Nemotron agent on Nebius Token Factory and its three tools.</aside>
+  </section>
+
+  <section class="slide foot" aria-label="Proof" hidden>
+    <p class="eyebrow r">Measurable model advantage · 400 held-out rulings</p>
+    <h2 class="h r d1">Six cents per thousand items.</h2>
+    <table class="tbl r d2">
+      <tr><th>Arm</th><th>6-digit accuracy</th><th>95% interval</th><th>Cleared without a human</th><th>Right when cleared</th><th>Cost per 1,000</th><th>Median latency</th></tr>
+      <tr><td>Search only, no model</td><td>54.0%</td><td>49.0–59.0</td><td>99.8%</td><td>54.0%</td><td>$0.00</td><td>0.20 s</td></tr>
+      <tr><td>Nemotron, no search</td><td>14.3%</td><td>11.0–17.8</td><td>100%</td><td>n/a</td><td>$0.01</td><td>0.48 s</td></tr>
+      <tr><td>Nemotron + search, one call</td><td>61.5%</td><td>57.0–66.0</td><td>100%</td><td>n/a</td><td>$0.06</td><td>0.27 s</td></tr>
+      <tr class="ours"><td>TariffProof agent</td><td>65.3%</td><td>60.5–69.8</td><td>92.0%</td><td>70.1%</td><td>$1.62</td><td>4.0 s</td></tr>
+    </table>
+    <div class="row gap64 mt48">
+      <div class="stat z d4"><p class="body"><span class="n44">62.0%</span> <span class="vs">vs 55.5%</span><br>6 digits, ATLAS test set</p></div>
+      <div class="stat z d5"><p class="body"><span class="n44">47.5%</span> <span class="vs">vs 25.0%</span><br>10 digits, ATLAS test set</p></div>
+      <div class="stat z d6"><p class="body"><span class="n44">$0.06</span> <span class="vs">vs ≈$3.30</span><br>per 1,000 classifications</p></div>
+    </div>
+    <p class="source f d6">Source: eval/results.json. Bottom row: ours on the 200 ATLAS test rulings vs GPT-5-Thinking as reported by the ATLAS authors (arXiv 2509.18400), not our run.</p>
+    <aside>3:15 — Read the table. State only what it shows.</aside>
+  </section>
+
+  <section class="slide light" aria-label="Responsible design" hidden>
+    <p class="eyebrow r">Responsible design</p>
+    <h2 class="h r d1">Built to be wrong safely.</h2>
+    <div class="grid3">
+      <div class="card r d2"><h3>It abstains</h3><p class="body">Low confidence or no precedent means “needs review”, out of the duty estimate.</p></div>
+      <div class="card r d3"><h3>No invented evidence</h3><p class="body">A ruling shows only if the agent retrieved it, in the corpus wording.</p></div>
+      <div class="card r d4"><h3>Product text is data</h3><p class="body">Fenced input, fixed tool allowlist, bounded steps, injection-tested.</p></div>
+      <div class="card r d5"><h3>Private by default</h3><p class="body">Descriptions only, nothing stored, key stays server-side, spend cap.</p></div>
+      <div class="card span2 r d6"><h3>Honest scope</h3><p class="body">Decision support, not a binding ruling. 6-digit level. A human broker decides flagged items.</p></div>
+    </div>
+    <aside>3:50 — Abstains, grounded citations, human in the loop.</aside>
+  </section>
+
+  <section class="slide" aria-label="Business" hidden>
+    <p class="eyebrow r">Company potential</p>
+    <h2 class="h r d1">Who pays, and why.</h2>
+    <div class="row gap80 mt56">
+      <div class="stat grow z d2"><p class="big">0.16¢</p><p class="body">our measured model cost per classification, full agent</p></div>
+      <div class="stat grow z d3"><p class="big">€0.02</p><p class="body">what we charge per item, pay as you go (proposed pricing)</p></div>
+      <div class="stat grow z d4"><p class="big grey">2.5–5¢</p><p class="body">what incumbent plans work out to per item</p></div>
+    </div>
+    <div class="row mt56">
+      <div class="card r d4"><h3>Customer</h3><p class="body">Small cross-border sellers and 3PLs, newly forced to classify every item.</p></div>
+      <div class="card r d5"><h3>Revenue</h3><p class="body">Free tier, €19 for 1,000 items, €79 for 10,000, API deals, broker referral fees.</p></div>
+      <div class="card r d6"><h3>Route &amp; next</h3><p class="body">CSV today, then Shopify, then a 3PL API. Next: EU 8-digit codes and photo upload.</p></div>
+    </div>
+    <aside>4:20 — Who pays, price against incumbents, broker referral fee, next steps.</aside>
+  </section>
+
+  <section class="slide blue center" aria-label="Close" hidden>
+    <h2 class="mega z">TariffProof</h2>
+    <p class="sub r d2 mt40 w1400">The code, the proof, and the honesty to say “ask a broker”.</p>
+    <p class="body r d4 mt72">tariffproof.onrender.com · github.com/yuvraj-taparia/TariffProof</p>
+    <p class="body r d5 mt12">Team Schrödinger’s Code</p>
+    <aside>4:50 — The link. Thank you.</aside>
+  </section>
+
+</main>
+
+<nav class="controls" aria-label="Slide navigation">
+  <button type="button" id="prev" aria-label="Previous slide">←</button>
+  <span id="counter">1 / 8</span>
+  <button type="button" id="next" aria-label="Next slide">→</button>
+  <button type="button" id="full" aria-label="Full screen">⛶</button>
+</nav>
+
+<script src="keynote.js"></script>
+</body>
+</html>
