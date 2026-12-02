@@ -54,7 +54,7 @@ function renderProof(data) {
   }
   const table = el("table");
   const head = el("tr");
-  ["Arm", "Model", "6-digit accuracy (95% interval)", "Cleared without a human", "Right when cleared", "Cost per 1,000", "Median latency"]
+  ["Arm", "Model", "6-digit accuracy (95% interval)", "Answered without a human", "Right when it answers", "Cost per 1,000", "Median latency"]
     .forEach((label) => head.append(el("th", null, label)));
   table.append(head);
   const names = {

@@ -69,7 +69,7 @@ function renderResult(container, result, description) {
   const head = el("div", "result-head");
   head.append(el("span", result.abstain ? "code review" : "code", formatCode(result.code6)));
   head.append(el("span", result.abstain ? "status review" : "status ok",
-    result.abstain ? "Needs review, not auto-cleared" : "Auto-cleared"));
+    result.abstain ? "Needs review by a broker" : "Suggested code, backed by precedent"));
   if (result.code10) head.append(el("span", "meta", `US HTS ${result.code10}`));
   card.append(head);
 
@@ -214,7 +214,7 @@ function renderBatch(data) {
       el("td", null, row.description),
       el("td", "mono", formatCode(row.result.code6)),
       el("td", null, `${Math.round(row.result.confidence * 100)}%`),
-      el("td", null, row.result.abstain ? "Review" : "Cleared"),
+      el("td", null, row.result.abstain ? "Review" : "Suggested"),
       el("td", "mono", row.result.citations.map((c) => c.ruling_id).join(", ")),
     );
     table.append(tr);
