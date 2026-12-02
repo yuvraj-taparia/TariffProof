@@ -108,7 +108,10 @@ function renderResult(container, result, description) {
     const list = el("ul", "citations");
     result.citations.forEach((c) => {
       const item = el("li");
-      item.append(el("div", "id", c.ruling_id), el("div", null, c.title), el("div", "meta", c.snippet));
+      const ruling = splitRuling(c.snippet);
+      const idLine = el("div", "id", c.ruling_id);
+      if (ruling.code) idLine.append(el("span", "ruled", `ruled HTS ${ruling.code}`));
+      item.append(idLine, el("div", null, c.title), el("div", "meta", ruling.text));
       list.append(item);
     });
     card.append(list);
@@ -123,17 +126,37 @@ function renderResult(container, result, description) {
   container.append(card);
 }
 
+// Corpus snippets read "HTS US Code -> 6210.50.3000\nReasoning -> ...". Show the code as a
+// label and the reasoning as readable text that ends on a sentence, not mid-word.
+function splitRuling(snippet) {
+  const raw = String(snippet || "");
+  const match = raw.match(/^\s*HTS US Code\s*->\s*([^\n]*?)\s*(?:\n|Reasoning\s*->|$)/i);
+  const code = match && /^\d{4}\.\d{2}(\.\d{2,4})?$/.test(match[1].trim()) ? match[1].trim() : "";
+  let text = raw.replace(/^[\s\S]*?Reasoning\s*->\s*/i, "").replace(/\s+/g, " ").trim();
+  if (text.length > 360) {
+    const cut = text.slice(0, 360);
+    const stop = cut.lastIndexOf(". ");
+    text = stop > 160 ? cut.slice(0, stop + 1) : `${cut.slice(0, cut.lastIndexOf(" "))} …`;
+  }
+  return { code, text };
+}
+
 let lastAnswers = null;
 
 async function classifyOne(description, answers) {
+  if (!description) return;
   lastAnswers = answers || null;
   const button = $("single-submit");
   showError($("single-error"), "");
   button.disabled = true;
+  clear($("single-result"));
+  $("single-result").append(el("p", "meta working",
+    "Searching precedent customs rulings and reading the closest ones. This usually takes 5 to 15 seconds."));
   try {
     const result = await api("/api/classify", answers ? { description, answers } : { description });
     renderResult($("single-result"), result, description);
   } catch (error) {
+    clear($("single-result"));
     showError($("single-error"), error.message);
   } finally {
     button.disabled = false;
@@ -386,7 +409,7 @@ function renderBatch(data) {
   ["SKU", "Description", "HS code", "Confidence", "Status", "Evidence"].forEach((h) => head.append(el("th", null, h)));
   table.append(head);
   data.results.forEach((row) => {
-    const tr = el("tr");
+    const tr = el("tr", row.result.abstain ? "needs-review" : null);
     tr.append(
       el("td", "mono", row.sku || ""),
       el("td", null, row.description),
@@ -401,16 +424,32 @@ function renderBatch(data) {
   $("csv-export").hidden = false;
 }
 
+let batchRunning = false;
+
 async function runBatch(text) {
+  if (batchRunning) return;
   showError($("batch-error"), "");
+  const controls = ["csv-file", "csv-sample", "shopify-sample"].map($).filter(Boolean);
   try {
     const items = rowsToItems(parseCsv(text));
     $("batch-source").textContent = lastSource;
     $("batch-source").hidden = !lastSource;
+    batchRunning = true;
+    controls.forEach((control) => { control.disabled = true; });
+    $("csv-export").hidden = true;
+    clear($("batch-result"));
+    clear($("batch-summary"));
+    $("batch-summary").append(el("p", "meta working",
+      `Checking ${items.length} ${items.length === 1 ? "item" : "items"} against precedent rulings. A catalogue of 20 takes about 30 seconds.`));
     lastBatch = await api("/api/batch", { items });
     renderBatch(lastBatch);
   } catch (error) {
+    clear($("batch-summary"));
     showError($("batch-error"), error.message);
+  } finally {
+    batchRunning = false;
+    controls.forEach((control) => { control.disabled = false; });
+    $("csv-file").value = "";
   }
 }
 

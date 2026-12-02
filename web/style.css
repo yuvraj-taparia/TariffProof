@@ -133,6 +133,11 @@ progress { width: 100%; height: 8px; margin: 12px 0 4px; accent-color: var(--acc
 .citations { list-style: none; padding: 0; margin: 12px 0 0; }
 .citations li { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin-bottom: 10px; }
 .citations .id { font: 600 .8rem ui-monospace, Consolas, monospace; color: var(--muted); }
+.citations .ruled { margin-left: 10px; padding: 1px 8px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); }
+.working { margin: 16px 0 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; animation: working-pulse 1.4s ease-in-out infinite; }
+@keyframes working-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .working { animation: none; } }
+tr.needs-review td { background: var(--warn-bg); }
 .question { background: var(--warn-bg); border-radius: 12px; padding: 14px; margin-top: 12px; }
 
 .table-wrap { overflow-x: auto; margin-top: 12px; }
