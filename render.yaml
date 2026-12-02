@@ -18,3 +18,10 @@ services:
         value: "2"
       - key: NEBIUS_API_KEY
         sync: false
+      # Login. Public values, safe to commit. Never add SUPABASE_SECRET_KEY here.
+      - key: SUPABASE_URL
+        value: https://kljxfrdjpgqjvipignql.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_a4dxYu3jt2SQKGy7oQUwmg_KFUdTbh0
+      - key: AUTH_REQUIRED
+        value: "0"

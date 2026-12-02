@@ -1,6 +1,7 @@
 """HTTP-level security for the API. Security-critical: keep tests/test_security.py green.
 
-- SECURITY_HEADERS: strict CSP (no inline script/style, no third-party origins), no framing.
+- SECURITY_HEADERS: strict CSP (no inline script/style; the only third-party origin is the
+  Supabase project in connect-src, when login is configured), no framing.
 - BodySizeLimitMiddleware: rejects oversized bodies before they are parsed.
 - RateLimiter: per-client sliding window, in memory.
 - client_ip(): the key used for rate limiting.
@@ -10,12 +11,20 @@ import threading
 import time
 from collections import defaultdict, deque
 
-SECURITY_HEADERS = {
-    "Content-Security-Policy": (
+def build_csp() -> str:
+    """Strict CSP. The only extra origin ever allowed is the Supabase project, for login calls."""
+    from api.auth import supabase_url  # local import: auth has no dependency on this module
+
+    connect = "'self'" + (f" {supabase_url()}" if supabase_url() else "")
+    return (
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-        "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+        f"connect-src {connect}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
         "form-action 'self'"
-    ),
+    )
+
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": build_csp(),
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",

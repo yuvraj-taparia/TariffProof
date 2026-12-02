@@ -20,14 +20,16 @@ function clear(node) { while (node.firstChild) node.removeChild(node.firstChild)
 function showError(node, message) { node.textContent = message; node.hidden = !message; }
 
 async function api(path, body) {
-  const options = body
-    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
-    : {};
+  const headers = body ? { "Content-Type": "application/json" } : {};
+  const token = window.TPAuth ? await window.TPAuth.token() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const options = body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers };
   const response = await fetch(path, options);
   let data = null;
   try { data = await response.json(); } catch (_) { /* non-JSON error body */ }
   if (!response.ok) {
     const detail = data && typeof data.detail === "string" ? data.detail : "Request failed";
+    if (response.status === 401 && window.TPAuth) window.TPAuth.requireLogin(detail);
     throw new Error(`${detail} (${response.status})`);
   }
   return data;
