@@ -10,8 +10,9 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Data and indexes are rebuilt, not committed
-data/
+# Built indexes and caches at the repo root are rebuilt, not committed.
+# (core/data/ holds the small bundled corpus and IS committed.)
+/data/
 *.sqlite
 *.db
 

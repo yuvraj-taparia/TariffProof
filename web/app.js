@@ -277,12 +277,15 @@ async function loadBenchmark() {
   clear(box);
   try {
     const data = await api("/api/eval");
-    if (data.status !== "done" || !Array.isArray(data.arms) || !data.arms.length) {
+    if (!Array.isArray(data.arms) || !data.arms.length) {
       const card = el("div", "card muted");
       card.append(el("h3", null, "Benchmark pending"),
-        el("p", null, "Results appear here as soon as the evaluation run has finished."));
+        el("p", null, data.note || "Results appear here as soon as the evaluation run has finished."));
       box.append(card);
       return;
+    }
+    if (data.status !== "done") {
+      box.append(el("p", "error", "Partial results: not every arm has been measured yet."));
     }
     const pct = (v) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : "n/a");
     const table = el("table");

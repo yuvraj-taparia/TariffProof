@@ -2,32 +2,35 @@
 
 Run:  python -m core.build_index
 
-build() is implemented and tested. load_records() is the placeholder you fill in.
+The corpus ships with the repo as core/data/rulings.jsonl.gz (TRAIN split only, near-duplicates
+of the held-out questions already removed, see core/fetch_dataset.py). Reading it needs the
+standard library only, so the index can be built on any host. The web app also builds it
+automatically on first start (core.search.ensure_index).
 """
+import gzip
+import json
 import sqlite3
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-from core.search import DB_PATH
+from core.search import CORPUS_GZ, DB_PATH
 
-HF_DATASET = "Dayanand314Krishna/cross_rulings_hts_dataset_for_tariffs"  # Apache-2.0, 18,254 / 200 / 200
-
-
-def load_records() -> list[dict]:
-    """TODO(Person 1): return TRAIN-split rulings as dicts with keys id, question, answer, code.
-
-    - pip install datasets, then datasets.load_dataset(HF_DATASET). Print two rows first: the
-      reported format is one `messages` chat column (user question, assistant answer with
-      HTS code + reasoning). Confirm before writing the parser.
-    - id: stable and unique, e.g. "CROSS-000123" from the row index.
-    - code: the 10-digit HTS code from the answer with dots removed (regex), skip rows without one.
-    - Use the TRAIN split only. Test and validation rows must never enter the index.
-    - Before returning, drop train rows whose question is a near-duplicate of any test or
-      validation question (normalised text equal, or token Jaccard > 0.9). Print how many were dropped.
-    """
-    raise NotImplementedError("load_records() is not implemented yet")
+HF_DATASET = "Dayanand314Krishna/cross_rulings_hts_dataset_for_tariffs"  # Apache-2.0
+_FIELDS = ("id", "question", "answer", "code")
 
 
-def build(records: list[dict], db_path: Path = DB_PATH) -> int:
+def load_records(path: Path = CORPUS_GZ) -> Iterator[dict]:
+    """Stream rulings (id, question, answer, code) from the bundled gzip JSON Lines file."""
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            if all(isinstance(record.get(field), str) and record[field] for field in _FIELDS):
+                yield {field: record[field] for field in _FIELDS}
+
+
+def build(records: Iterable[dict], db_path: Path = DB_PATH) -> int:
     """Write records into a fresh SQLite file with an FTS5 index. Returns the row count."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = db_path.with_name(db_path.name + ".tmp")

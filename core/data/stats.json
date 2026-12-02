@@ -1,0 +1,11 @@
+{
+  "dataset": "Dayanand314Krishna/cross_rulings_hts_dataset_for_tariffs",
+  "licence": "Apache-2.0",
+  "train_rows": 18254,
+  "train_kept": 18006,
+  "train_dropped_near_duplicate_of_heldout": 247,
+  "train_skipped_no_code": 1,
+  "heldout_rows": 400,
+  "heldout_skipped_no_code": 0,
+  "jaccard_limit": 0.9
+}

@@ -1,7 +1,39 @@
 {
-  "status": "pending",
-  "n": 0,
-  "dataset": "",
-  "note": "Benchmark has not been run yet.",
-  "arms": []
+  "status": "partial",
+  "n": 400,
+  "dataset": "Dayanand314Krishna/cross_rulings_hts_dataset_for_tariffs",
+  "generated_at": "2026-12-02T12:44:12Z",
+  "index": {
+    "backend": "sqlite",
+    "rulings": 18006,
+    "dropped_near_duplicates_of_heldout": 247,
+    "skipped_no_code": 1
+  },
+  "note": "Held-out CBP rulings (test + validation split); index = train split with near-duplicates removed. Model arms pending API keys: open_zero_shot, open_retrieval, closed_zero_shot, closed_retrieval. The measured arm uses no model: it returns the code of the best-matching precedent.",
+  "arms": [
+    {
+      "name": "bm25_top1_no_model",
+      "model": "none (BM25 retrieval only)",
+      "n": 400,
+      "acc6": 0.54,
+      "acc6_ci": [
+        0.49,
+        0.59
+      ],
+      "acc10": 0.4025,
+      "acc4": 0.605,
+      "acc6_any_listed_code": 0.5725,
+      "answered": 0.9975,
+      "top3_acc6": 0.655,
+      "top5_acc6": 0.6925,
+      "top3_acc10": 0.5225,
+      "top5_acc10": 0.5725,
+      "vote5_acc6": 0.5325,
+      "coverage": 0.9975,
+      "selective_acc6": 0.54,
+      "cost_per_1k_usd": 0.0,
+      "p50_ms": 197,
+      "p95_ms": 390
+    }
+  ]
 }

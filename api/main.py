@@ -10,9 +10,11 @@ Security posture (details in SECURITY.md):
 - request bodies are never logged
 """
 import concurrent.futures
+import contextlib
 import json
 import logging
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -65,7 +67,15 @@ def _int_env(name: str, default: int) -> int:
 classify_limiter = RateLimiter(_int_env("RATE_LIMIT_PER_MIN", 30))
 batch_limiter = RateLimiter(_int_env("BATCH_RATE_LIMIT_PER_MIN", 3))
 
-app = FastAPI(title="TariffProof", docs_url=None, redoc_url=None, openapi_url=None)
+@contextlib.asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    # First start on a new host: build the ruling index from the bundled corpus in the background.
+    # The server answers immediately (mock rulings) and switches to the real index when it is ready.
+    threading.Thread(target=search.ensure_index, name="index-build", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="TariffProof", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_BODY_BYTES)
 
 _origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
