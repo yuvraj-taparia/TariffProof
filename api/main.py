@@ -46,11 +46,15 @@ BATCH_ITEM_TIMEOUT_S = 45.0
 BATCH_DEADLINE_S = 90.0
 _batch_pool = concurrent.futures.ThreadPoolExecutor(max_workers=BATCH_WORKERS, thread_name_prefix="batch")
 
-# PLACEHOLDER rule. Person 3 confirms the exact legal definition before the pitch.
+# Council Regulation (EU) 2026/382, checked against European Commission pages on 2 Dec 2026:
+# EUR 3 per item, "based on tariff classification and not quantity" (5 T-shirts = EUR 3,
+# T-shirts + a watch = EUR 6). We approximate "item" by the distinct 6-digit code; the legal
+# definition also looks at description and origin, so this is an estimate, not a calculation.
 DUTY_EUR_PER_SUBHEADING = 3.0
 DUTY_RULE_NOTE = (
-    "Estimate: EUR 3 per distinct 6-digit subheading in a parcel under EUR 150. "
-    "Placeholder rule, to be confirmed against the regulation text."
+    "Estimate under Council Regulation (EU) 2026/382: EUR 3 per item in a consignment up to "
+    "EUR 150, where an item is a distinct tariff classification, not a unit. Items flagged "
+    "for review are not counted."
 )
 
 log = logging.getLogger("tariffproof")

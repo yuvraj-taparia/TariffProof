@@ -1,35 +1,137 @@
 # Submission texts (owner: Person 3)
 
-Fill every `TODO`. Numbers come from `eval/results.json` only. Do not write a number we did not measure.
+Ready to paste into the seven BuilderBase fields. Anything in `[[double brackets]]` must be
+replaced with a measured value or removed before submitting. Benchmark numbers come from
+`eval/results.json` only. Do not write a number we did not measure.
 
-## Live product link
-TODO: hosted URL
+A criterion that is skipped scores zero, so fill "Responsible design" even though the form
+marks it optional.
 
-## What you built and the problem it solves
-TODO (draft): Since 1 July 2026 the EU charges customs duty on parcels under EUR 150, counted per
-tariff subheading. Small cross-border sellers now need a customs code for every item, and the
-incumbent tools are priced for enterprises. TariffProof takes a product description or a whole
-catalogue and returns the 6-digit HS code with the precedent customs rulings it rests on, asks when
-material or use is missing, and flags anything uncertain for a human broker.
-TODO: confirm the exact wording of the EU rule against the official text before submitting.
+---
 
-## Models and Token Factory use
-TODO: exact model IDs used (agent, escalation), what each does, tool calling + structured output,
-tokens per classification, where retrieval runs.
+## 1. Live product link
 
-## Measurable model advantage (text + proof link)
-TODO: one sentence headline from the benchmark, e.g. "same 6-digit accuracy within the confidence
-interval at Nx lower cost than <closed model>, on N held-out customs rulings with identical retrieval".
-Proof link: TODO link to `eval/results.json` and `core/eval.py` in the repo.
+https://tariffproof.onrender.com
 
-## Responsible design
-TODO: condense SECURITY.md: abstains instead of guessing, cites only rulings that exist, human
-review for low confidence, no personal data, not legal advice, 6-digit scope, spend and rate limits.
+## 2. What did you build, and what problem does it solve?
 
-## Pitch slides
-TODO: link
+TariffProof gives small cross-border sellers the customs code for every product they ship into
+the EU, together with the evidence for it.
 
-## Nemotron explanation (bounty)
-TODO: what the agent does step by step (search rulings, read a ruling, ask the user, decide or
-abstain), why an agent and not a single prompt, how we push it (tool loop, structured output,
-escalation from the fast to the strong Nemotron model), measured results.
+The problem is new and acute. Since 1 July 2026 the EU charges a EUR 3 customs duty per item on
+e-commerce consignments up to EUR 150 (Council Regulation (EU) 2026/382). An "item" is a distinct
+tariff classification, not a unit or a parcel: five T-shirts cost EUR 3, T-shirts plus a watch
+cost EUR 6. The customs declaration needs a 6-digit code for each item, so the code now decides
+the bill. A seller with 2,000 products has 2,000 codes to get right. The options today are a
+customs broker by the hour or classification tools sold in plans of hundreds of dollars a month.
+
+With TariffProof the seller pastes a product description or uploads the whole catalogue as a CSV.
+An agent searches real precedent customs rulings, reads the relevant ones and returns the 6-digit
+HS code with a confidence score and the rulings it rests on, in their original wording. If
+material or intended use is missing it asks one clarifying question, as a broker would. If it is
+still unsure it says "needs review" and keeps the item out of the duty estimate. For a catalogue
+it shows how many items were cleared, how many need a human, and the estimated EU duty.
+
+Our user is the owner or operations lead of a small online shop or a 3PL. What they get is a
+defensible code per product in seconds, and a clear list of the few items worth a broker's time.
+
+## 3. Models and Token Factory use
+
+All model calls go to Nebius Token Factory through its OpenAI-compatible API, from our backend
+only. The key never reaches the browser.
+
+- Agent model: `[[exact MODEL_FAST id confirmed by python -m agent.check_live]]` (NVIDIA Nemotron).
+  It runs a tool-calling loop with three tools: `search_rulings` (full-text search over the
+  rulings corpus), `get_ruling` (read one ruling) and `ask_user` (one clarifying question).
+  At most four tool rounds, then a forced final answer as structured JSON.
+- Escalation model: `[[exact MODEL_STRONG id]]` (NVIDIA Nemotron 3.5 Super VL). Used only when
+  the first answer does not clear our guardrail, so most requests stay on the cheaper model.
+- Retrieval: a SQLite FTS5 index over 18,006 US CBP customs rulings (open data, Apache-2.0
+  dataset), built into the service. The model never answers from memory alone: without a
+  retrieved ruling there is no cleared answer.
+- Token Factory features used: function calling, structured output, per-call token usage (we
+  compute and show cost per answer), two model tiers behind one endpoint.
+- Typical request: `[[measured tokens in / out, calls per classification, cost, latency]]`.
+
+## 4. Measurable model advantage
+
+`[[One-sentence headline taken from eval/results.json. Template, to be used only if the numbers
+support it: "On N held-out customs rulings with identical retrieval, Nemotron reaches X% 6-digit
+accuracy against Y% for <closed model>, within the confidence interval, at Z times lower cost
+per 1,000 classifications."]]`
+
+Measured so far (2 December, no model involved): search alone, returning the code of the
+best-matching precedent, is right at 6 digits for 54.0% of 400 held-out rulings (95% interval
+49.0 to 59.0), and the correct 6-digit code is among the top five precedents in 69.25% of cases.
+That is the floor the agent starts from and the ceiling it can reach by choosing among five
+precedents. `[[Add the model arms here once they have run. If they have not run by the deadline,
+say so plainly: "model arms pending" is better than an unmeasured claim.]]`
+
+Method. We hold out the dataset's test and validation rulings (400 in total) and index only the
+training split (18,006 rulings), with 247 near-duplicates of held-out questions removed. Every model gets the same
+retrieved precedents, so the comparison isolates the model. We report 6-digit exact match with a
+bootstrap 95% interval, the share of items the agent clears and its accuracy on that share, cost
+per 1,000 classifications from real token usage, and latency. A retrieval-only arm with no model
+shows how much the model adds on top of search.
+
+Baseline: `[[closed model name]]`, zero-shot and with the same retrieval.
+
+What we do not claim: a published paper (ATLAS, arXiv 2509.18400) reports a fine-tuned open model
+beating closed frontier models on this task. We did not fine-tune today and do not quote its
+numbers as ours.
+
+Proof link: https://github.com/yuvraj-taparia/TariffProof/blob/main/eval/results.json
+(method: `eval/README.md`, code: `core/eval.py`; the same numbers render live at
+https://tariffproof.onrender.com/slides.html#5)
+
+## 5. Responsible design
+
+A wrong customs code costs a seller money, so the product is built to be wrong safely.
+
+- It abstains. Below a confidence threshold, or without a valid precedent, the answer is "needs
+  review" and the item is excluded from the duty estimate. A human broker decides those.
+- It cannot invent evidence. A ruling is shown only if the agent actually retrieved it in that
+  run, and we display the corpus text instead of the model's wording. Malformed or made-up codes
+  are rejected before they reach the user.
+- Product text is treated as data. Input is fenced and stripped of hidden characters, the agent
+  has a fixed allowlist of three tools and a hard step limit, and prompt-injection cases are part
+  of the automated test suite (119 tests).
+- Privacy. The product needs product descriptions only and tells users not to enter personal
+  data. Request bodies are not logged and nothing is stored. The API key lives server-side.
+- Abuse and cost. Rate limits, request size limits and a hard spend cap protect the public demo.
+- Honest scope. Decision support, not a binding tariff ruling and not legal advice; the
+  disclaimer is in every response. Precedents are US rulings, valid at the globally harmonised
+  6-digit level; national 8- and 10-digit codes can differ and old rulings can be superseded.
+
+Details: https://github.com/yuvraj-taparia/TariffProof/blob/main/SECURITY.md
+
+## 6. Pitch slides
+
+https://tariffproof.onrender.com/slides.html
+
+Public, no login, opens in an incognito window. Arrow keys or the on-screen buttons. The proof
+slide reads the benchmark live from the product, and slide 3 links to the live demo.
+
+## 7. NVIDIA Nemotron bounty
+
+What it does. TariffProof is an agent, not a chat layer. Given a product description, Nemotron
+decides what to look up, calls `search_rulings` to find precedent customs rulings, calls
+`get_ruling` to read the ones that matter, and either calls `ask_user` when material or use is
+missing or commits to a 6-digit code with the rulings it relied on. Every decision in that chain
+is the model's.
+
+Why it matters. Customs classification is precedent-based reasoning: the right answer depends on
+finding the closest earlier ruling and noticing the detail that changes the heading (coated or
+not, knitted or woven, set or single article). That is tool use and judgement, which is what
+Nemotron is built for, and it is work small sellers currently pay brokers for.
+
+How we push it.
+- Multi-step tool calling with a bounded loop and a forced structured final answer.
+- Two Nemotron tiers: a fast model for every request and Nemotron 3.5 Super VL as the escalation
+  when the first answer does not clear the guardrail.
+- The model's output is never trusted blindly: citations are checked against what the agent
+  retrieved, codes are validated, and weak answers become abstentions.
+- Next step already scoped: Nemotron 3.5 Super VL reading a product photo, so a seller can
+  classify from a picture.
+
+Result: `[[measured accuracy, cost and latency of the Nemotron agent from eval/results.json]]`.

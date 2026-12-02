@@ -1,0 +1,51 @@
+# Demo script (owner: Person 3)
+
+5 minutes in total, pitch and live demo together. Everything runs from one public link on the
+stage computer, no login:
+
+- Slides: https://tariffproof.onrender.com/slides.html (arrow keys or the buttons)
+- Product: https://tariffproof.onrender.com/
+
+**Before going on stage:** open the product link 5 minutes early. The free instance sleeps when
+idle and the first request can take 50 seconds or more. Check the badge top right: `LIVE` or
+`MOCK DATA`. Say out loud which one it is.
+
+## Timing
+
+| Time | Slide | What to say |
+|---|---|---|
+| 0:00 | 1 Title | One sentence: customs codes with proof, for the sellers incumbents price out. |
+| 0:20 | 2 Problem | The EU duty on small parcels, why every item now needs a code, what it costs today. |
+| 1:00 | 3 Product | Three promises: classify, prove, refuse to guess. Then click "Open live demo". |
+| 1:15 | Live demo | See the click path below. 90 seconds, no more. |
+| 2:45 | 4 How it works | The Nemotron agent on Nebius Token Factory and its three tools. |
+| 3:15 | 5 Proof | Read the table. State only what it shows. |
+| 3:50 | 6 Responsible design | Abstains, grounded citations, human in the loop. |
+| 4:20 | 7 Business | Who pays, price against incumbents, next steps. |
+| 4:50 | 8 Close | The link. Thank you. |
+
+## Click path for the live demo (90 seconds)
+
+1. **Confident answer.** Click the example "Kids rain jacket, woven polyester, PU coated".
+   Point at: the code, "Auto-cleared", the two precedent rulings underneath.
+   Line: "It does not just name a code. It shows the customs rulings it rests on."
+2. **It asks instead of guessing.** Click the example "Gift set".
+   Point at: "Needs review", the clarifying question.
+   Line: "A broker would ask what is in the box. So does the agent."
+3. **A whole catalogue.** Tab "Check a catalogue", click "Use sample catalogue".
+   Point at: items checked, items needing human review, the parcel duty estimate.
+   Line: "Twenty products in one go. The ones it is not sure about go to a human."
+4. Back to the slides.
+
+## If something breaks
+
+- Page does not load: it is waking up. Keep talking on slide 3 and retry after 30 seconds.
+- Live mode misbehaves: every failure shows as "Needs review", never an error page. Say so:
+  that is the designed behaviour.
+- Worst case: the benchmark tab and the slides still work without the model.
+
+## Do not say
+
+- Any accuracy, cost or speed number that is not on the Proof slide.
+- "EU-hosted" or "zero data retention", unless the team has confirmed both for our Nebius setup.
+- That mock answers are real classifications.
