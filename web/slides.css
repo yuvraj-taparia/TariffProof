@@ -39,8 +39,13 @@ th, td { text-align: left; padding: 1.1vh .9vw; border-bottom: 1px solid var(--l
 th { color: var(--muted); font-weight: 600; font-size: .85em; white-space: nowrap; }
 td.key { color: var(--accent); font-weight: 700; }
 td.mono { font-family: ui-monospace, Consolas, monospace; font-size: .85em; }
-.against { margin-top: 2.5vh; max-width: 90ch; }
-.against li { font-size: .8em; }
+.against { margin-top: 1.5vh; max-width: 100ch; }
+.against li { font-size: .82em; }
+.slide.dense { font-size: .82em; padding-top: 4vh; padding-bottom: 9vh; }
+.slide.dense h2 { margin-bottom: 2vh; }
+.slide.dense .points li { padding-top: .6vh; padding-bottom: .6vh; margin-bottom: .9vh; }
+.slide.dense .footnote { margin-top: 1.2vh; }
+.slide.dense th, .slide.dense td { padding-top: .7vh; padding-bottom: .7vh; }
 .controls { position: fixed; right: 2vw; bottom: 2.5vh; display: flex; align-items: center; gap: .8em; color: var(--muted); font-size: .7em; }
 .controls button { width: 2.6em; height: 2.6em; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 [hidden] { display: none !important; }

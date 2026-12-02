@@ -6,9 +6,17 @@ stage computer, no login:
 - Slides: https://tariffproof.onrender.com/slides.html (arrow keys or the buttons)
 - Product: https://tariffproof.onrender.com/
 
-**Before going on stage:** open the product link 5 minutes early. The free instance sleeps when
-idle and the first request can take 50 seconds or more. Check the badge top right: `LIVE` or
-`MOCK DATA`. Say out loud which one it is.
+**Warm-up, 3 to 5 minutes before going on stage (do this from any phone or laptop):**
+
+1. Open the product link. The free instance sleeps after about 15 idle minutes; waking it takes
+   50 seconds or more and it rebuilds its index after that. The badge must say `LIVE`.
+2. Click all three examples once, then "Check a catalogue" > "Use sample catalogue" once.
+   A first live answer takes 5 to 12 seconds and the catalogue about 30 seconds. Repeats are
+   served from memory in a fraction of a second, so on stage everything is instant.
+3. The warm-up is lost if the instance sleeps or is redeployed. Do not deploy after warming up.
+
+Live answers come from the model and can differ between runs: say what is on the screen, do
+not promise a specific code. The measured accuracy is on the Proof slide.
 
 ## Timing
 

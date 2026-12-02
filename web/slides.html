@@ -59,12 +59,12 @@
       </ul>
     </section>
 
-    <section class="slide" hidden>
+    <section class="slide dense" hidden>
       <p class="kicker">Measurable model advantage</p>
       <h2>An open model plus our search, for six cents per thousand items</h2>
       <div id="proof" class="proof"><p class="muted">Loading benchmark…</p></div>
       <ul class="points compact against">
-        <li><b>Against a closed reasoning model</b>, on the 200 public test rulings of the ATLAS benchmark: we measure 62.0% at 6 digits and 47.5% at 10 digits for $0.06 per 1,000. The ATLAS authors report 55.5% and 25.0% for GPT-5-Thinking at about $3.30 per 1,000. Their figures, not our run; at 6 digits the gap is at the edge of our interval.</li>
+        <li><b>Against a closed reasoning model</b>, on the 200 public ATLAS test rulings: we measure 62.0% (6-digit) and 47.5% (10-digit) for $0.06 per 1,000. The ATLAS authors report 55.5% and 25.0% for GPT-5-Thinking at about $3.30. Their figures, not our run; the 6-digit gap is at the edge of our interval.</li>
       </ul>
       <p class="footnote" id="proof-note">Held-out customs rulings the system never indexed, scored at the globally harmonised 6-digit level.</p>
     </section>
@@ -77,16 +77,16 @@
         <li><b>It cannot invent evidence.</b> A ruling is shown only if the agent actually retrieved it, in the corpus wording.</li>
         <li><b>Product text is data.</b> Fenced input, fixed tool allowlist, bounded steps, tested against prompt injection.</li>
         <li><b>Privacy by default.</b> Product descriptions only, nothing stored, the API key never leaves the server, hard spend cap.</li>
-        <li><b>Honest scope.</b> Decision support, not a binding ruling. 6-digit level. A human broker decides flagged items.</li>
+        <li><b>Measured limit, said out loud.</b> When it answers on its own it is right 70% of the time. So it gives a suggested code with evidence, not a clearance, and a broker decides flagged items.</li>
       </ul>
     </section>
 
-    <section class="slide" hidden>
+    <section class="slide dense" hidden>
       <p class="kicker">Company potential</p>
       <h2>Who pays, and why they switch</h2>
       <ul class="points">
         <li><b>Customer:</b> small cross-border sellers and 3PLs with long-tail catalogues, newly forced to classify every item.</li>
-        <li><b>Wedge:</b> open-model token prices put the model cost of a classification well under one cent. Incumbent plans work out at 2.5 to 5 cents.</li>
+        <li><b>Wedge:</b> measured model cost of 0.16 cents per classification on open Nemotron models. Incumbent plans work out at 2.5 to 5 cents.</li>
         <li><b>Trust:</b> a published benchmark and cited rulings, where incumbents ask you to believe a score.</li>
         <li><b>Revenue:</b> free tier, €19/month for 1,000 items, €79 for 10,000, or 2 cents an item. API deals with 3PLs, and a referral fee on items handed to a broker.</li>
         <li><b>Route to users:</b> CSV today, then shop apps, then an API for 3PLs.</li>

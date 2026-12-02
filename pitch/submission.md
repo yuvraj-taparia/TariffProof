@@ -124,7 +124,8 @@ A wrong customs code costs a seller money, so the product is built to be wrong s
   are rejected before they reach the user.
 - Product text is treated as data. Input is fenced and stripped of hidden characters, the agent
   has a fixed allowlist of three tools and a hard step limit, and prompt-injection cases are part
-  of the automated test suite (119 tests).
+  of the automated test suite (128 tests). An input that names no product at all ("gift set")
+  gets a clarifying question before any model call.
 - Privacy. The product needs product descriptions only and tells users not to enter personal
   data. Request bodies are not logged and nothing is stored. The API key lives server-side.
 - Abuse and cost. Rate limits, request size limits and a hard spend cap protect the public demo.

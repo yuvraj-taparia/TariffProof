@@ -69,7 +69,7 @@ function renderProof(data) {
     const row = el("tr");
     row.append(
       el("td", null, names[arm.name] || arm.label || arm.name),
-      el("td", "mono", arm.model || "none"),
+      el("td", "mono", String(arm.model || "none").replace(/nvidia\//g, "").replace(" (BM25 retrieval only)", "")),
       el("td", "key", pct(arm.acc6) + interval(arm)),
       el("td", null, pct(arm.coverage)),
       el("td", null, pct(arm.selective_acc6)),
@@ -81,7 +81,7 @@ function renderProof(data) {
   box.append(table);
   const parts = [];
   if (typeof data.n === "number" && data.n > 0) parts.push(`n = ${data.n} held-out customs rulings the system never indexed.`);
-  if (data.note) parts.push(String(data.note));
+  parts.push("Index built from the training split with near-duplicates of test items removed. No closed model was run by us.");
   if (parts.length) document.getElementById("proof-note").textContent = parts.join(" ");
 }
 
