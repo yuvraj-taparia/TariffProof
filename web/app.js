@@ -531,7 +531,7 @@ function renderPlans(links) {
       slot.classList.remove("muted");
       slot.append(link);
     } else {
-      slot.textContent = "Online checkout is not switched on yet for this plan.";
+      slot.textContent = "Proposed pricing. Checkout opens at launch.";
     }
   });
 }
