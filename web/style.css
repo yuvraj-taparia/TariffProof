@@ -181,3 +181,19 @@ footer { max-width: 1180px; margin: 56px auto 0; padding: 24px max(4vw, 16px) 40
 .broker .meta { flex: 1 1 220px; }
 .pill.new { background: var(--ok-bg); color: var(--ok); border-color: transparent; font-weight: 600; }
 #panel-soon .cards { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+/* ---------- login ---------- */
+.auth-user { font-size: .85rem; opacity: .92; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-button { background: rgba(255, 255, 255, .18); color: #fff; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; padding: 6px 18px; font-size: .9rem; font-weight: 500; }
+.auth-button:hover { background: rgba(255, 255, 255, .3); }
+.auth-dialog { width: min(400px, calc(100vw - 32px)); border: 0; border-radius: 20px; padding: 32px 28px 24px; background: var(--surface); color: var(--text); box-shadow: 0 30px 60px -20px rgba(60, 20, 20, .45); }
+.auth-dialog::backdrop { background: rgba(43, 23, 20, .45); }
+.auth-dialog h2 { margin: 0 0 20px; font-size: 1.4rem; }
+.auth-close { position: absolute; top: 12px; right: 14px; background: none; border: 0; font-size: 1.6rem; line-height: 1; color: var(--muted); min-height: 44px; min-width: 44px; }
+.auth-google { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.auth-or { text-align: center; color: var(--muted); font-size: .85rem; margin: 16px 0; }
+.auth-form { display: grid; gap: 10px; }
+.auth-form input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.auth-links { margin: 14px 0 0; font-size: .9rem; }
+.auth-ok { background: var(--ok-bg); color: var(--ok); padding: 10px 14px; border-radius: 12px; }
+#auth-msg { margin: 14px 0 0; font-size: .9rem; }

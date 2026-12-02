@@ -28,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from agent import guard, vision
 from agent.classify import classify, mode
 from agent.llm import BudgetExceeded, LLMUnavailable
+from api import auth
 from api.security import SECURITY_HEADERS, BodySizeLimitMiddleware, RateLimiter, client_ip
 from core import search
 from shared.sanitize import clean_text
@@ -92,7 +93,7 @@ if _origins:
         CORSMiddleware,
         allow_origins=_origins,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "Authorization"],
         allow_credentials=False,
     )
 
@@ -265,17 +266,31 @@ def _failed_item() -> dict:
 
 # ---------- routes ----------
 
+@app.get("/api/auth-config")
+def auth_config() -> dict:
+    """Public login settings for the browser (Supabase URL + publishable key). Never a secret."""
+    return auth.public_config()
+
+
+@app.get("/api/me")
+def me(user: dict | None = Depends(auth.current_user)) -> dict:
+    if user is None:
+        return {"signed_in": False}
+    provider = (user.get("app_metadata") or {}).get("provider")
+    return {"signed_in": True, "email": user.get("email"), "provider": provider}
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "mode": mode(), "index": search.backend()}
 
 
-@app.post("/api/classify", response_model=ClassifyResponse, dependencies=[Depends(_limit(classify_limiter))])
+@app.post("/api/classify", response_model=ClassifyResponse, dependencies=[Depends(auth.current_user), Depends(_limit(classify_limiter))])
 def classify_one(req: ClassifyRequest):
     return _run(req.description, req.answers)
 
 
-@app.post("/api/batch", response_model=BatchResponse, dependencies=[Depends(_limit(batch_limiter))])
+@app.post("/api/batch", response_model=BatchResponse, dependencies=[Depends(auth.current_user), Depends(_limit(batch_limiter))])
 def classify_batch(req: BatchRequest):
     # Items run concurrently. One slow or failing item never fails the request: it becomes a
     # "needs review" row. Only a missing key or an exhausted budget stops the whole batch.
@@ -313,7 +328,7 @@ def classify_batch(req: BatchRequest):
     }
 
 
-@app.post("/api/classify-photo", response_model=PhotoResponse, dependencies=[Depends(_limit(photo_limiter))])
+@app.post("/api/classify-photo", response_model=PhotoResponse, dependencies=[Depends(auth.current_user), Depends(_limit(photo_limiter))])
 def classify_photo(req: PhotoRequest):
     """Photo -> description (Nemotron 3.5 Super VL) -> the normal agent. The photo is never stored."""
     started = time.monotonic()

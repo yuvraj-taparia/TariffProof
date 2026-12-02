@@ -26,6 +26,8 @@ verified against the live Nebius API yet (run `python -m agent.check_live` with 
 | Rate limit dodged with a forged `X-Forwarded-For` | The left side of `X-Forwarded-For` is client-controlled and never used. Behind a proxy the key is the proxy-set `CF-Connecting-IP` (Render, via `CLIENT_IP_HEADER`) or the entry `TRUSTED_PROXY_HOPS` from the right | `api/security.py`, `render.yaml` | done |
 | Supply-chain drift | Dependencies pinned to exact, tested versions | `requirements.txt` | done |
 | Cross-site requests from other origins | No CORS headers unless `ALLOWED_ORIGINS` is set | `api/main.py` | done |
+| Account takeover / password storage | Passwords are handled by Supabase Auth only; this server never receives one. API tokens are verified locally against the project's JWKS (ES256/RS256 only, HS256 refused), with audience, issuer and expiry checked. The secret key is never on this server; `/api/auth-config` refuses to expose anything but a publishable key. `AUTH_REQUIRED=1` locks the classify endpoints to signed-in users | `api/auth.py`, `web/auth.js`, `tests/test_auth.py` | done (tested with a local fake JWKS; live Google flow untested) |
+| Login session stolen via XSS | Session is kept in `localStorage`, so XSS would expose it; the strict CSP and `textContent`-only rendering are the defence. `connect-src` allows only the configured Supabase origin | `api/security.py`, `web/auth.js` | done |
 | Information leaks in errors | Generic error bodies, validation errors never echo input, no API docs endpoint, no stack traces | `api/main.py` | done |
 
 ## Privacy

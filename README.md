@@ -60,6 +60,22 @@ Frozen, change only with all three agreeing: `contract/`, `shared/`, `tests/test
 | `POST /api/batch` | `{items: [{sku?, description}]}` (max 200) -> results + parcel duty estimate |
 | `POST /api/classify-photo` | `{image: data URL (JPEG/PNG/WebP, max 350 KB)}` -> `{description, result}`: Super VL describes the photo, then the normal agent |
 | `GET /api/eval` | contents of `eval/results.json` |
+| `GET /api/auth-config` | public login settings `{enabled, required, url, key}` (publishable key only) |
+| `GET /api/me` | `{signed_in, email?, provider?}` for the `Authorization: Bearer` token |
+
+## Login (Google + email/password)
+
+Supabase Auth handles accounts and passwords; this server never sees a password. The browser
+talks to Supabase directly (`web/auth.js`, no SDK) and sends the access token to our API, which
+verifies it against the project's public JWKS keys (`api/auth.py`). Set `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY` and `AUTH_REQUIRED` (see `.env.example`). One-time setup in the dashboards:
+
+1. **Google Cloud Console** -> APIs & Services -> Credentials -> OAuth client ID (Web). Authorized
+   redirect URI: `https://kljxfrdjpgqjvipignql.supabase.co/auth/v1/callback`.
+2. **Supabase** -> Authentication -> Providers -> Google: paste client ID + secret, enable.
+3. **Supabase** -> Authentication -> URL Configuration: add `http://localhost:8000` and the Render
+   URL as Site URL / redirect URLs, or Google sign-in fails on the way back.
+4. For the demo, consider turning off "Confirm email" so judges can sign up instantly.
 
 ## Security
 

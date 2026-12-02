@@ -21,6 +21,8 @@
         <a href="#tool" data-open-tab="bench">Benchmark</a>
         <a href="#tool" data-open-tab="soon">Roadmap</a>
         <span id="mode-badge" class="badge" hidden></span>
+        <span id="auth-user" class="auth-user" hidden></span>
+        <button type="button" id="auth-button" class="auth-button" hidden>Sign in</button>
       </div>
     </nav>
 
@@ -190,6 +192,27 @@
     <p>Decision support only. Not a binding tariff ruling and not legal advice. Do not enter personal data.</p>
   </footer>
 
+  <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title">
+    <button type="button" id="auth-close" class="auth-close" aria-label="Close">&times;</button>
+    <h2 id="auth-title">Sign in</h2>
+    <button type="button" id="auth-google" class="secondary auth-google">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-3.9-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+    <p id="auth-or" class="auth-or">or with email</p>
+    <form id="auth-form" class="auth-form">
+      <input type="email" id="auth-email" placeholder="you@shop.com" autocomplete="email" maxlength="254" required>
+      <input type="password" id="auth-password" placeholder="Password (min. 8 characters)" autocomplete="current-password" minlength="8" maxlength="72" required>
+      <button type="submit" id="auth-submit">Sign in</button>
+    </form>
+    <p class="auth-links">
+      <button type="button" id="auth-toggle" class="link">No account? Create one</button>
+      <button type="button" id="auth-forgot" class="link">Forgot password?</button>
+    </p>
+    <p id="auth-msg" class="error" role="status" hidden></p>
+  </dialog>
+
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
