@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ClassifyResponse",
+  "description": "The one response shape shared by agent, API, web app and benchmark. Frozen: change only with the whole team's agreement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "code6", "code10", "confidence", "abstain", "question", "reasoning",
+    "citations", "cost_usd", "latency_ms", "model", "mode", "disclaimer"
+  ],
+  "properties": {
+    "code6": {
+      "description": "6-digit HS subheading. Best guess even when abstain is true; null only if no valid code was produced.",
+      "type": ["string", "null"], "pattern": "^[0-9]{6}$"
+    },
+    "code10": {
+      "description": "10-digit US HTS code if available. Always starts with code6.",
+      "type": ["string", "null"], "pattern": "^[0-9]{10}$"
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "abstain": {
+      "description": "true = do not auto-clear this item. Either a question is open or it goes to a human broker.",
+      "type": "boolean"
+    },
+    "question": {
+      "description": "A clarifying question for the user (material, use, ...), or null.",
+      "type": ["string", "null"], "maxLength": 300
+    },
+    "reasoning": { "type": "string", "maxLength": 1500 },
+    "citations": {
+      "description": "Precedent rulings the answer rests on. Every ruling_id exists in the corpus; invented ones are dropped by agent/guard.py.",
+      "type": "array", "maxItems": 5,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["ruling_id", "title", "snippet", "url"],
+        "properties": {
+          "ruling_id": { "type": "string", "maxLength": 64 },
+          "title": { "type": "string", "maxLength": 200 },
+          "snippet": { "type": "string", "maxLength": 600 },
+          "url": { "type": ["string", "null"], "maxLength": 300 }
+        }
+      }
+    },
+    "cost_usd": { "type": "number", "minimum": 0 },
+    "latency_ms": { "type": "integer", "minimum": 0 },
+    "model": { "type": "string", "maxLength": 100 },
+    "mode": { "enum": ["mock", "live"] },
+    "disclaimer": { "type": "string", "maxLength": 300 }
+  }
+}

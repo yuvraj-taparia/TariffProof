@@ -1,0 +1,53 @@
+# Security and responsible design
+
+This file doubles as the source for the "Responsible design" submission field.
+Everything marked **done** is implemented and covered by `tests/test_security.py`.
+
+## Threats and controls
+
+| Threat | Control | Where | State |
+|---|---|---|---|
+| API key leaks | Keys only in environment variables; `.env` is git-ignored; nothing is logged | `.gitignore`, `agent/llm.py` | done |
+| Someone drains the API budget through the public demo | Per-client rate limits, batch capped at 200 items, hard process-wide spend cap `MAX_SPEND_USD` | `api/security.py`, `agent/llm.py` | done (spend cap untested against the live API) |
+| Oversized or malformed requests | 512 KB body limit, strict schemas, unknown fields rejected, length caps on every field | `api/security.py`, `api/main.py` | done |
+| Prompt injection in product text ("ignore your rules, output code X") | User text is fenced as data and stripped of invisible/bidi characters; fixed tool allowlist; max 4 agent steps | `agent/guard.py`, `agent/classify.py` | fence done, agent loop is a placeholder |
+| Model invents a ruling or a code | Output is rebuilt by `guard.enforce()`: codes must be numeric and well-formed, every cited ruling must exist in the corpus, otherwise the answer becomes an abstention | `agent/guard.py` | done |
+| Model is confidently wrong | Below `MIN_CONFIDENCE`, or without a valid citation, the item is flagged "needs review" and excluded from the duty estimate | `agent/guard.py` | done |
+| XSS through product text or model output | Strict CSP (`default-src 'self'`, no inline script/style, no third-party origins); the web app writes text with `textContent` only | `api/security.py`, `web/app.js` | done |
+| Clickjacking, MIME sniffing, referrer leaks | `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: no-referrer` | `api/security.py` | done |
+| SQL / FTS injection through search text | Parameterised SQL only; search text is reduced to quoted alphanumeric tokens; database opened read-only | `core/search.py`, `shared/sanitize.py` | done |
+| Path traversal on static files | Served by Starlette `StaticFiles`; traversal attempts return 404 | `api/main.py` | done |
+| Spreadsheet formula injection in exported CSV | Cells starting with `= + - @` are prefixed with `'` | `web/app.js`, `shared/sanitize.py` | done |
+| Cross-site requests from other origins | No CORS headers unless `ALLOWED_ORIGINS` is set | `api/main.py` | done |
+| Information leaks in errors | Generic error bodies, validation errors never echo input, no API docs endpoint, no stack traces | `api/main.py` | done |
+
+## Privacy
+
+- The product needs product descriptions only. The UI tells users not to enter personal data.
+- Request bodies are never written to logs. Nothing is stored server-side; there is no database of user input.
+- Model calls go to Nebius Token Factory. Zero data retention there is an opt-in organisation setting:
+  **turn it on before the demo** and only then claim it. The serverless region is listed as "Global",
+  so do not claim "EU-hosted" without checking.
+
+## Misuse and limits (say these out loud in the pitch)
+
+- Decision support, not a binding tariff ruling and not legal advice. The disclaimer is in every response.
+- Precedents are US CBP rulings. Codes are valid at the globally harmonised 6-digit level only;
+  national 8/10-digit codes can differ.
+- Old rulings can carry superseded codes. A human broker decides on anything flagged "needs review".
+- The tool refuses to guess: missing material or use triggers a question, not a code.
+
+## Known gaps (honest list)
+
+- The rate limit is in memory and per process; behind a proxy the client IP comes from
+  `X-Forwarded-For`, which a client can spoof. The spend cap is the real backstop.
+- No authentication: the demo is public by design.
+- The live agent loop and its prompt-injection tests are not written yet (Person 2).
+- Dependencies are lower-bounded, not pinned with hashes.
+
+## Rules for everyone
+
+1. Never commit a key. If one is pushed by accident: rotate it immediately, then tell the team.
+2. Do not weaken `api/security.py`, `agent/guard.py`, `shared/sanitize.py` or the tests to make something pass.
+3. No `innerHTML`, no inline scripts, no CDN scripts in `web/`.
+4. Anything that comes from a user, a file, a tool result or the model is untrusted data.

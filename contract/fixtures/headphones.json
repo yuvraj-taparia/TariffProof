@@ -1,0 +1,27 @@
+{
+  "code6": "851830",
+  "code10": "8518302000",
+  "confidence": 0.91,
+  "abstain": false,
+  "question": null,
+  "reasoning": "MOCK DATA. Wireless headphones with a microphone stay in subheading 8518.30: the Bluetooth radio does not change the essential character, which is sound reproduction at the ear.",
+  "citations": [
+    {
+      "ruling_id": "MOCK-0003",
+      "title": "Wireless Bluetooth over-ear headphones with microphone",
+      "snippet": "Headphones, whether or not combined with a microphone, are classified in subheading 8518.30.",
+      "url": null
+    },
+    {
+      "ruling_id": "MOCK-0004",
+      "title": "True wireless earbuds with charging case",
+      "snippet": "The earbuds and case are a set whose essential character is given by the earphones, subheading 8518.30.",
+      "url": null
+    }
+  ],
+  "cost_usd": 0.0,
+  "latency_ms": 0,
+  "model": "mock",
+  "mode": "mock",
+  "disclaimer": "Decision support only. Not a binding tariff ruling and not legal advice."
+}

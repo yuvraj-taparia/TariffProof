@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TariffProof</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">TP</span>
+      <div>
+        <h1>TariffProof</h1>
+        <p class="tagline">6-digit customs codes with the precedent rulings that back them</p>
+      </div>
+    </div>
+    <span id="mode-badge" class="badge" hidden></span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-tab="single" aria-selected="true">Classify a product</button>
+    <button class="tab" role="tab" data-tab="batch" aria-selected="false">Check a catalogue</button>
+    <button class="tab" role="tab" data-tab="bench" aria-selected="false">Benchmark</button>
+    <button class="tab" role="tab" data-tab="soon" aria-selected="false">Coming soon</button>
+  </nav>
+
+  <main>
+    <section id="panel-single" class="panel">
+      <form id="single-form">
+        <label for="description">Product description</label>
+        <textarea id="description" rows="4" maxlength="2000" required
+          placeholder="e.g. Kids rain jacket, 100% woven polyester with PU coating, hooded"></textarea>
+        <div class="row">
+          <button type="submit" id="single-submit">Classify</button>
+          <span class="hint">Try: <button type="button" class="link example">Kids rain jacket, woven polyester, PU coated</button>
+            <button type="button" class="link example">Wireless Bluetooth headphones with microphone</button>
+            <button type="button" class="link example">Gift set</button></span>
+        </div>
+      </form>
+      <p id="single-error" class="error" hidden></p>
+      <div id="single-result"></div>
+    </section>
+
+    <section id="panel-batch" class="panel" hidden>
+      <p>Upload a CSV with a <code>description</code> column (optional <code>sku</code>). Up to 200 rows, 1 MB.
+        Treat the upload as one parcel: we count the distinct tariff subheadings and estimate the EU low-value duty.</p>
+      <div class="row">
+        <input type="file" id="csv-file" accept=".csv,text/csv">
+        <button type="button" id="csv-sample" class="secondary">Use sample catalogue</button>
+        <button type="button" id="csv-export" class="secondary" hidden>Download results (CSV)</button>
+      </div>
+      <p id="batch-error" class="error" hidden></p>
+      <div id="batch-summary"></div>
+      <div id="batch-result" class="table-wrap"></div>
+    </section>
+
+    <section id="panel-bench" class="panel" hidden>
+      <p>Same held-out customs rulings, same retrieval, different models. This is the evidence for the model choice.</p>
+      <div id="bench-result"></div>
+    </section>
+
+    <section id="panel-soon" class="panel" hidden>
+      <div class="cards">
+        <div class="card muted"><h3>Photo upload</h3><p>Classify from a product photo with a vision model.</p><span class="pill">Placeholder</span></div>
+        <div class="card muted"><h3>EU 8-digit CN codes</h3><p>Extend from the global 6 digits to the EU Combined Nomenclature.</p><span class="pill">Placeholder</span></div>
+        <div class="card muted"><h3>Broker handoff</h3><p>Send low-confidence items to a licensed customs broker with the evidence attached.</p><span class="pill">Placeholder</span></div>
+        <div class="card muted"><h3>Shop connectors</h3><p>Pull a catalogue straight from a shop system.</p><span class="pill">Placeholder</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Decision support only. Not a binding tariff ruling and not legal advice. Do not enter personal data.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

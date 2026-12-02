@@ -1,0 +1,14 @@
+{
+  "code6": null,
+  "code10": null,
+  "confidence": 0.2,
+  "abstain": true,
+  "question": "What is the product mainly made of, and what is it used for?",
+  "reasoning": "MOCK DATA. The description does not state material or use, and both decide the heading. The agent asks instead of guessing.",
+  "citations": [],
+  "cost_usd": 0.0,
+  "latency_ms": 0,
+  "model": "mock",
+  "mode": "mock",
+  "disclaimer": "Decision support only. Not a binding tariff ruling and not legal advice."
+}

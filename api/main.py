@@ -1,0 +1,256 @@
+"""TariffProof HTTP API and static web app. Owner: Person 2 (web/ belongs to Person 3).
+
+Run:  uvicorn api.main:app --reload
+
+Security posture (details in SECURITY.md):
+- every request body is size-limited, schema-validated and stripped of invisible characters
+- unknown fields are rejected, validation errors never echo the input back
+- per-client rate limits, strict security headers, same-origin only by default
+- no interactive API docs in production, no stack traces in responses
+- request bodies are never logged
+"""
+import json
+import logging
+import os
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from agent.classify import classify, mode
+from agent.llm import BudgetExceeded, LLMUnavailable
+from api.security import SECURITY_HEADERS, BodySizeLimitMiddleware, RateLimiter, client_ip
+from core import search
+from shared.sanitize import clean_text
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB_DIR = ROOT / "web"
+EVAL_PATH = ROOT / "eval" / "results.json"
+
+MAX_DESCRIPTION = 2000
+MAX_BATCH_DESCRIPTION = 1000
+MAX_BATCH_ITEMS = 200
+MAX_BODY_BYTES = 512 * 1024
+
+# PLACEHOLDER rule. Person 3 confirms the exact legal definition before the pitch.
+DUTY_EUR_PER_SUBHEADING = 3.0
+DUTY_RULE_NOTE = (
+    "Estimate: EUR 3 per distinct 6-digit subheading in a parcel under EUR 150. "
+    "Placeholder rule, to be confirmed against the regulation text."
+)
+
+log = logging.getLogger("tariffproof")
+logging.basicConfig(level=logging.INFO)
+
+
+def _int_env(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, default))
+    except ValueError:
+        return default
+
+
+classify_limiter = RateLimiter(_int_env("RATE_LIMIT_PER_MIN", 30))
+batch_limiter = RateLimiter(_int_env("BATCH_RATE_LIMIT_PER_MIN", 3))
+
+app = FastAPI(title="TariffProof", docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_BODY_BYTES)
+
+_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+if _origins:
+    from fastapi.middleware.cors import CORSMiddleware
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+        allow_credentials=False,
+    )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError):
+    # Never echo the submitted input back to the client.
+    errors = [
+        {"field": ".".join(str(part) for part in err.get("loc", ())[1:]), "message": str(err.get("msg", ""))[:200]}
+        for err in exc.errors()[:10]
+    ]
+    return JSONResponse(status_code=422, content={"detail": "Invalid request", "errors": errors})
+
+
+@app.exception_handler(Exception)
+async def unhandled_error(_: Request, exc: Exception):
+    log.error("unhandled error: %s", type(exc).__name__)  # type only, no message, no input
+    return JSONResponse(status_code=500, content={"detail": "Internal error"})
+
+
+# ---------- models ----------
+
+class Citation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ruling_id: str = Field(max_length=64)
+    title: str = Field(max_length=200)
+    snippet: str = Field(max_length=600)
+    url: str | None = Field(default=None, max_length=300)
+
+
+class ClassifyResponse(BaseModel):
+    """Mirror of contract/schema.json. Output is validated on the way out as well."""
+    model_config = ConfigDict(extra="forbid")
+    code6: str | None = Field(pattern=r"^\d{6}$")
+    code10: str | None = Field(pattern=r"^\d{10}$")
+    confidence: float = Field(ge=0, le=1)
+    abstain: bool
+    question: str | None = Field(max_length=300)
+    reasoning: str = Field(max_length=1500)
+    citations: list[Citation] = Field(max_length=5)
+    cost_usd: float = Field(ge=0)
+    latency_ms: int = Field(ge=0)
+    model: str = Field(max_length=100)
+    mode: str = Field(pattern=r"^(mock|live)$")
+    disclaimer: str = Field(max_length=300)
+
+
+class ClassifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    description: str = Field(min_length=3, max_length=MAX_DESCRIPTION)
+    answers: dict[str, str] | None = None
+
+    @field_validator("description")
+    @classmethod
+    def _clean_description(cls, value: str) -> str:
+        value = clean_text(value, MAX_DESCRIPTION)
+        if len(value) < 3:
+            raise ValueError("description is too short")
+        return value
+
+    @field_validator("answers")
+    @classmethod
+    def _clean_answers(cls, value: dict[str, str] | None) -> dict[str, str] | None:
+        if value is None:
+            return None
+        if len(value) > 5:
+            raise ValueError("at most 5 answers")
+        return {clean_text(k, 300): clean_text(v, 300) for k, v in value.items()}
+
+
+class BatchItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sku: str | None = Field(default=None, max_length=64)
+    description: str = Field(min_length=3, max_length=MAX_BATCH_DESCRIPTION)
+
+    @field_validator("sku")
+    @classmethod
+    def _clean_sku(cls, value: str | None) -> str | None:
+        return clean_text(value, 64) if value is not None else None
+
+    @field_validator("description")
+    @classmethod
+    def _clean_description(cls, value: str) -> str:
+        value = clean_text(value, MAX_BATCH_DESCRIPTION)
+        if len(value) < 3:
+            raise ValueError("description is too short")
+        return value
+
+
+class BatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[BatchItem] = Field(min_length=1, max_length=MAX_BATCH_ITEMS)
+
+
+class BatchRow(BaseModel):
+    sku: str | None
+    description: str
+    result: ClassifyResponse
+
+
+class Parcel(BaseModel):
+    distinct_subheadings: int
+    needs_review: int
+    duty_eur: float
+    rule_note: str
+
+
+class BatchResponse(BaseModel):
+    results: list[BatchRow]
+    parcel: Parcel
+
+
+# ---------- helpers ----------
+
+def _limit(limiter: RateLimiter):
+    def dependency(request: Request) -> None:
+        if not limiter.allow(client_ip(request)):
+            raise HTTPException(status_code=429, detail="Too many requests", headers={"Retry-After": "60"})
+    return dependency
+
+
+def _run(description: str, answers: dict[str, str] | None = None) -> dict:
+    try:
+        return classify(description, answers)
+    except BudgetExceeded:
+        raise HTTPException(status_code=503, detail="Demo budget exhausted. Try again later.")
+    except LLMUnavailable:
+        raise HTTPException(status_code=503, detail="Model backend is not configured.")
+    except NotImplementedError:
+        raise HTTPException(status_code=501, detail="Live agent is not implemented yet.")
+
+
+# ---------- routes ----------
+
+@app.get("/api/health")
+def health() -> dict:
+    return {"status": "ok", "mode": mode(), "index": search.backend()}
+
+
+@app.post("/api/classify", response_model=ClassifyResponse, dependencies=[Depends(_limit(classify_limiter))])
+def classify_one(req: ClassifyRequest):
+    return _run(req.description, req.answers)
+
+
+@app.post("/api/batch", response_model=BatchResponse, dependencies=[Depends(_limit(batch_limiter))])
+def classify_batch(req: BatchRequest):
+    # TODO(Person 2): run items concurrently with a per-item timeout; a failed item becomes an abstention.
+    rows = [{"sku": item.sku, "description": item.description, "result": _run(item.description)} for item in req.items]
+    cleared = {row["result"]["code6"] for row in rows if not row["result"]["abstain"] and row["result"]["code6"]}
+    needs_review = sum(1 for row in rows if row["result"]["abstain"])
+    return {
+        "results": rows,
+        "parcel": {
+            "distinct_subheadings": len(cleared),
+            "needs_review": needs_review,
+            "duty_eur": round(len(cleared) * DUTY_EUR_PER_SUBHEADING, 2),
+            "rule_note": DUTY_RULE_NOTE,
+        },
+    }
+
+
+@app.get("/api/eval")
+def eval_results() -> dict:
+    """Benchmark results written by core/eval.py. Rendered as text only in the web app."""
+    try:
+        if EVAL_PATH.is_file() and EVAL_PATH.stat().st_size <= 200_000:
+            data = json.loads(EVAL_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+    except (OSError, ValueError):
+        pass
+    return {"status": "pending", "arms": []}
+
+
+# Static web app last, so /api/* always wins. StaticFiles blocks path traversal.
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

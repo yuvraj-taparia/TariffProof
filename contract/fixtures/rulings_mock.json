@@ -1,0 +1,32 @@
+[
+  {
+    "id": "MOCK-0001",
+    "question": "What is the tariff classification of a boys' hooded rain jacket made of woven polyester fabric with a polyurethane coating on the inner surface?",
+    "answer": "MOCK DATA, not a real ruling. The garment is made up of fabric of heading 5903 and is classified in heading 6210, subheading 6210.40, as other men's or boys' garments.",
+    "code": "6210405031"
+  },
+  {
+    "id": "MOCK-0002",
+    "question": "What is the tariff classification of a children's waterproof anorak of coated woven nylon with taped seams?",
+    "answer": "MOCK DATA, not a real ruling. Because the coating is visible to the naked eye the garment falls under heading 6210 and not heading 6201.",
+    "code": "6210405031"
+  },
+  {
+    "id": "MOCK-0003",
+    "question": "What is the tariff classification of wireless Bluetooth over-ear headphones with a built-in microphone and rechargeable battery?",
+    "answer": "MOCK DATA, not a real ruling. Headphones, whether or not combined with a microphone, are classified in subheading 8518.30.",
+    "code": "8518302000"
+  },
+  {
+    "id": "MOCK-0004",
+    "question": "What is the tariff classification of true wireless earbuds supplied with a charging case?",
+    "answer": "MOCK DATA, not a real ruling. The earbuds and case are a set whose essential character is given by the earphones, subheading 8518.30.",
+    "code": "8518302000"
+  },
+  {
+    "id": "MOCK-0005",
+    "question": "What is the tariff classification of a stainless steel vacuum insulated drinking bottle?",
+    "answer": "MOCK DATA, not a real ruling. Vacuum flasks and other vacuum vessels are classified in heading 9617.",
+    "code": "9617001000"
+  }
+]

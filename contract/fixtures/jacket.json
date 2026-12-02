@@ -1,0 +1,27 @@
+{
+  "code6": "621040",
+  "code10": null,
+  "confidence": 0.82,
+  "abstain": false,
+  "question": null,
+  "reasoning": "MOCK DATA. A boys' rain jacket of woven polyester with a visible polyurethane coating is a garment made up of coated fabric (heading 6210), not an ordinary woven anorak (heading 6201). Both precedents below reach the same subheading for comparable garments.",
+  "citations": [
+    {
+      "ruling_id": "MOCK-0001",
+      "title": "Boys' hooded rain jacket, woven polyester, PU coated",
+      "snippet": "The garment is made up of fabric of heading 5903 and is classified in heading 6210, subheading 6210.40.",
+      "url": null
+    },
+    {
+      "ruling_id": "MOCK-0002",
+      "title": "Children's waterproof anorak, coated woven nylon",
+      "snippet": "Because the coating is visible to the naked eye the garment falls under heading 6210 and not heading 6201.",
+      "url": null
+    }
+  ],
+  "cost_usd": 0.0,
+  "latency_ms": 0,
+  "model": "mock",
+  "mode": "mock",
+  "disclaimer": "Decision support only. Not a binding tariff ruling and not legal advice."
+}
