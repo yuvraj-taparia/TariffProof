@@ -327,6 +327,34 @@ async function loadBenchmark() {
   }
 }
 
+// ---------- pricing ----------
+// Paying happens on Stripe's hosted page, never on this site. A plan gets a pay button only if
+// the server returns a Stripe Payment Link for it; the prefix is checked again here.
+
+function renderPlans(links) {
+  document.querySelectorAll(".plan[data-plan]").forEach((card) => {
+    const slot = card.querySelector(".pay-slot");
+    const url = links[card.dataset.plan];
+    clear(slot);
+    if (typeof url === "string" && url.startsWith("https://buy.stripe.com/")) {
+      const link = el("a", "cta small", "Pay with Stripe");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      slot.classList.remove("muted");
+      slot.append(link);
+    } else {
+      slot.textContent = "Online checkout is not switched on yet for this plan.";
+    }
+  });
+}
+
+api("/api/plans").then((data) => {
+  const links = {};
+  (data.plans || []).forEach((plan) => { links[plan.id] = plan.checkout_url; });
+  renderPlans(links);
+}).catch(() => renderPlans({}));
+
 // ---------- startup ----------
 
 api("/api/health").then((health) => {

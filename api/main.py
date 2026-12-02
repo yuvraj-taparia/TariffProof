@@ -14,6 +14,7 @@ import contextlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -311,6 +312,26 @@ def eval_results() -> dict:
     except (OSError, ValueError):
         pass
     return {"status": "pending", "arms": []}
+
+
+# ---------- checkout ----------
+# Payment happens on Stripe's hosted checkout page. This service never sees, handles or stores
+# card data, and holds no payment secret: the only thing it knows is the public URL of one
+# Stripe Payment Link per paid plan, set by the operator as PAY_LINK_<PLAN>. A value that is
+# not a Stripe Payment Link is ignored, so a mistyped or hostile setting cannot turn the
+# "Pay" button into a redirect to somewhere else.
+PAID_PLANS = ("starter", "growth")
+_PAY_LINK = re.compile(r"https://buy\.stripe\.com/[A-Za-z0-9_-]{1,120}")
+
+
+def pay_link(plan: str) -> str | None:
+    url = os.getenv(f"PAY_LINK_{plan.upper()}", "").strip()
+    return url if _PAY_LINK.fullmatch(url) else None
+
+
+@app.get("/api/plans")
+def plans() -> dict:
+    return {"plans": [{"id": plan, "checkout_url": pay_link(plan)} for plan in PAID_PLANS]}
 
 
 # Static web app last, so /api/* always wins. StaticFiles blocks path traversal.
