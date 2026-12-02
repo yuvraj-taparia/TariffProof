@@ -283,7 +283,10 @@ def write_results(new_arms: list[dict], n: int) -> dict:
     arms = {arm["name"]: arm for arm in current.get("arms", []) if isinstance(arm, dict) and "name" in arm}
     arms.update({arm["name"]: arm for arm in new_arms})
     stats = json.loads(STATS.read_text(encoding="utf-8")) if STATS.is_file() else {}
-    missing = [name for name in MODEL_ARMS if name not in arms]
+    # The closed-model arms are optional: they need a third-party key. "done" means every arm
+    # we can run on Token Factory has been measured.
+    missing = [name for name in MODEL_ARMS if name not in arms and name.startswith("open_")]
+    closed_missing = [name for name in MODEL_ARMS if name not in arms and name.startswith("closed_")]
     order = (RETRIEVAL_ARM, *MODEL_ARMS)
     data = {
         "status": "done" if not missing else "partial",
@@ -295,9 +298,10 @@ def write_results(new_arms: list[dict], n: int) -> dict:
                   "skipped_no_code": stats.get("train_skipped_no_code")},
         "note": (
             "Held-out CBP rulings (test + validation split); index = train split with near-duplicates removed. "
-            + ("All arms measured." if not missing else
-               "Model arms pending API keys: " + ", ".join(missing) + ". "
-               "The measured arm uses no model: it returns the code of the best-matching precedent.")
+            + ("" if not missing else "Model arms not yet measured: " + ", ".join(missing) + ". ")
+            + ("All arms measured." if not closed_missing else
+               "No closed model was run by us: the closed-model comparison uses the figures "
+               "published for the same test rulings in the ATLAS paper (arXiv 2509.18400).")
         ),
         "arms": sorted(arms.values(), key=lambda arm: order.index(arm["name"]) if arm["name"] in order else 99),
     }

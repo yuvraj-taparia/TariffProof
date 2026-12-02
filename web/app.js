@@ -298,14 +298,22 @@ async function loadBenchmark() {
     const pct = (v) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : "n/a");
     const table = el("table");
     const head = el("tr");
-    ["Arm", "Model", "6-digit accuracy", "Top-3", "Coverage", "Cost per 1,000", "p50 latency"]
+    ["Setup", "Model", "6-digit accuracy", "10-digit accuracy", "Answered without a human", "Cost per 1,000", "Median latency"]
       .forEach((h) => head.append(el("th", null, h)));
     table.append(head);
+    const names = {
+      bm25_top1_no_model: "Search only, no model",
+      open_zero_shot: "Nemotron, no search",
+      open_retrieval: "Nemotron + search, one call",
+      closed_zero_shot: "Closed model, no search",
+      closed_retrieval: "Closed model + search",
+      nemotron_agent: "TariffProof agent (this product)",
+    };
     data.arms.forEach((arm) => {
       const tr = el("tr");
       tr.append(
-        el("td", null, arm.name), el("td", "mono", arm.model), el("td", null, pct(arm.acc6)),
-        el("td", null, pct(arm.top3_acc6)), el("td", null, pct(arm.coverage)),
+        el("td", null, names[arm.name] || arm.name), el("td", "mono", arm.model), el("td", null, pct(arm.acc6)),
+        el("td", null, pct(arm.acc10)), el("td", null, pct(arm.coverage)),
         el("td", null, typeof arm.cost_per_1k_usd === "number" ? `$${arm.cost_per_1k_usd.toFixed(2)}` : "n/a"),
         el("td", null, typeof arm.p50_ms === "number" ? `${arm.p50_ms} ms` : "n/a"),
       );

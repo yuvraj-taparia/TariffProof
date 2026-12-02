@@ -1,15 +1,15 @@
 {
-  "status": "partial",
+  "status": "done",
   "n": 400,
   "dataset": "Dayanand314Krishna/cross_rulings_hts_dataset_for_tariffs",
-  "generated_at": "2026-12-02T13:06:13Z",
+  "generated_at": "2026-12-02T13:22:02Z",
   "index": {
     "backend": "sqlite",
     "rulings": 18006,
     "dropped_near_duplicates_of_heldout": 247,
     "skipped_no_code": 1
   },
-  "note": "Held-out CBP rulings (test + validation split); index = train split with near-duplicates removed. Model arms pending API keys: closed_zero_shot, closed_retrieval. The measured arm uses no model: it returns the code of the best-matching precedent.",
+  "note": "Held-out CBP rulings (test + validation split); index = train split with near-duplicates removed. No closed model was run by us: the closed-model comparison uses the figures published for the same test rulings in the ATLAS paper (arXiv 2509.18400).",
   "arms": [
     {
       "name": "bm25_top1_no_model",
