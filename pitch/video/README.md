@@ -15,3 +15,8 @@ ffmpeg -f concat -safe 0 -i list.txt -c copy -movflags +faststart TariffProof_ex
 ```
 
 Set `CHROME` to your Chrome binary if it is not at `/usr/bin/google-chrome`.
+
+## Slides
+
+`TariffProof_slides.pdf`: the 8-slide pitch deck as a PDF (1920×1080 pages). The live,
+animated version is `web/keynote.html`, served at `/keynote.html` on the hosted app.
