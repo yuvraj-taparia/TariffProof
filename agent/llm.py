@@ -38,12 +38,13 @@ def fast_model() -> str:
 
 
 def strong_model() -> str:
-    return os.getenv("MODEL_STRONG", "nvidia/Nemotron-3-Ultra-550b-a55b")
+    # Nemotron 3.5 Super VL is the Nemotron model the hackathon's Nebius builder pack recommends.
+    return os.getenv("MODEL_STRONG", "nvidia/Nemotron-3.5-Super-VL")
 
 
 def _prices(model: str) -> tuple[float, float]:
     if model == strong_model():
-        return _env_float("PRICE_STRONG_IN", 1.00), _env_float("PRICE_STRONG_OUT", 3.00)
+        return _env_float("PRICE_STRONG_IN", 0.30), _env_float("PRICE_STRONG_OUT", 0.90)
     return _env_float("PRICE_FAST_IN", 0.06), _env_float("PRICE_FAST_OUT", 0.24)
 
 
