@@ -9,9 +9,11 @@ Security posture (details in SECURITY.md):
 - no interactive API docs in production, no stack traces in responses
 - request bodies are never logged
 """
+import concurrent.futures
 import json
 import logging
 import os
+import time
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -20,6 +22,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from agent import guard
 from agent.classify import classify, mode
 from agent.llm import BudgetExceeded, LLMUnavailable
 from api.security import SECURITY_HEADERS, BodySizeLimitMiddleware, RateLimiter, client_ip
@@ -34,6 +37,12 @@ MAX_DESCRIPTION = 2000
 MAX_BATCH_DESCRIPTION = 1000
 MAX_BATCH_ITEMS = 200
 MAX_BODY_BYTES = 512 * 1024
+
+# Batch items run on one shared, bounded pool so a burst of uploads cannot spawn unbounded threads.
+BATCH_WORKERS = 8
+BATCH_ITEM_TIMEOUT_S = 45.0
+BATCH_DEADLINE_S = 90.0
+_batch_pool = concurrent.futures.ThreadPoolExecutor(max_workers=BATCH_WORKERS, thread_name_prefix="batch")
 
 # PLACEHOLDER rule. Person 3 confirms the exact legal definition before the pitch.
 DUTY_EUR_PER_SUBHEADING = 3.0
@@ -199,15 +208,32 @@ def _limit(limiter: RateLimiter):
     return dependency
 
 
+_FATAL = (BudgetExceeded, LLMUnavailable, NotImplementedError)
+
+
+def _http_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, BudgetExceeded):
+        return HTTPException(status_code=503, detail="Demo budget exhausted. Try again later.")
+    if isinstance(exc, LLMUnavailable):
+        return HTTPException(status_code=503, detail="Model backend is not configured.")
+    return HTTPException(status_code=501, detail="Live agent is not implemented yet.")
+
+
 def _run(description: str, answers: dict[str, str] | None = None) -> dict:
     try:
         return classify(description, answers)
-    except BudgetExceeded:
-        raise HTTPException(status_code=503, detail="Demo budget exhausted. Try again later.")
-    except LLMUnavailable:
-        raise HTTPException(status_code=503, detail="Model backend is not configured.")
-    except NotImplementedError:
-        raise HTTPException(status_code=501, detail="Live agent is not implemented yet.")
+    except _FATAL as exc:
+        raise _http_error(exc)
+
+
+def _failed_item() -> dict:
+    """A contract-valid 'needs review' row for a batch item that errored or timed out."""
+    result = guard.enforce(
+        {"reasoning": "This item could not be classified in time. It is flagged for human review.", "model": "none"},
+        search.ruling_exists,
+    )
+    result["mode"] = mode()
+    return result
 
 
 # ---------- routes ----------
@@ -224,8 +250,29 @@ def classify_one(req: ClassifyRequest):
 
 @app.post("/api/batch", response_model=BatchResponse, dependencies=[Depends(_limit(batch_limiter))])
 def classify_batch(req: BatchRequest):
-    # TODO(Person 2): run items concurrently with a per-item timeout; a failed item becomes an abstention.
-    rows = [{"sku": item.sku, "description": item.description, "result": _run(item.description)} for item in req.items]
+    # Items run concurrently. One slow or failing item never fails the request: it becomes a
+    # "needs review" row. Only a missing key or an exhausted budget stops the whole batch.
+    deadline = time.monotonic() + BATCH_DEADLINE_S
+    futures = [_batch_pool.submit(classify, item.description) for item in req.items]
+    rows = []
+    fatal: Exception | None = None
+    for item, future in zip(req.items, futures):
+        try:
+            wait = max(0.0, min(BATCH_ITEM_TIMEOUT_S, deadline - time.monotonic()))
+            result = future.result(timeout=wait)
+        except _FATAL as exc:
+            fatal = exc
+            break
+        except Exception as exc:  # timeout or unexpected failure of this one item
+            future.cancel()
+            log.warning("batch item failed: %s", type(exc).__name__)  # type only, never the input
+            result = _failed_item()
+        rows.append({"sku": item.sku, "description": item.description, "result": result})
+    if fatal is not None:
+        for future in futures:
+            future.cancel()
+        raise _http_error(fatal)
+
     cleared = {row["result"]["code6"] for row in rows if not row["result"]["abstain"] and row["result"]["code6"]}
     needs_review = sum(1 for row in rows if row["result"]["abstain"])
     return {

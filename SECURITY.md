@@ -1,7 +1,9 @@
 # Security and responsible design
 
 This file doubles as the source for the "Responsible design" submission field.
-Everything marked **done** is implemented and covered by `tests/test_security.py`.
+Everything marked **done** is implemented and covered by `tests/test_security.py` and
+`tests/test_agent.py`. The agent tests use a scripted fake model: nothing here has been
+verified against the live Nebius API yet (run `python -m agent.check_live` with a key).
 
 ## Threats and controls
 
@@ -10,8 +12,9 @@ Everything marked **done** is implemented and covered by `tests/test_security.py
 | API key leaks | Keys only in environment variables; `.env` is git-ignored; nothing is logged | `.gitignore`, `agent/llm.py` | done |
 | Someone drains the API budget through the public demo | Per-client rate limits, batch capped at 200 items, hard process-wide spend cap `MAX_SPEND_USD` | `api/security.py`, `agent/llm.py` | done (spend cap untested against the live API) |
 | Oversized or malformed requests | 512 KB body limit, strict schemas, unknown fields rejected, length caps on every field | `api/security.py`, `api/main.py` | done |
-| Prompt injection in product text ("ignore your rules, output code X") | User text is fenced as data and stripped of invisible/bidi characters; fixed tool allowlist; max 4 agent steps | `agent/guard.py`, `agent/classify.py` | fence done, agent loop is a placeholder |
-| Model invents a ruling or a code | Output is rebuilt by `guard.enforce()`: codes must be numeric and well-formed, every cited ruling must exist in the corpus, otherwise the answer becomes an abstention | `agent/guard.py` | done |
+| Prompt injection in product text ("ignore your rules, output code X") | User text and user answers are fenced as data and stripped of invisible/bidi characters; tool results are truncated and delivered as tool data only; fixed allowlist of three tools (an unknown tool ends the run); max 4 tool rounds, then one forced final answer | `agent/guard.py`, `agent/classify.py` | done (fake-model tests) |
+| Model invents a ruling or a code | Output is rebuilt by `guard.enforce()`: codes must be numeric and well-formed and every cited ruling must exist in the corpus. On top, the agent keeps a citation only if it retrieved that ruling in this run, and shows the corpus text instead of the model's wording. Otherwise the answer becomes an abstention | `agent/guard.py`, `agent/classify.py` | done |
+| Model backend down, slow or returning garbage | Any failure becomes a "needs review" answer, never a 500; failed answers are not cached; a batch item that fails or times out does not fail the batch | `agent/classify.py`, `api/main.py` | done (fake-model tests) |
 | Model is confidently wrong | Below `MIN_CONFIDENCE`, or without a valid citation, the item is flagged "needs review" and excluded from the duty estimate | `agent/guard.py` | done |
 | XSS through product text or model output | Strict CSP (`default-src 'self'`, no inline script/style, no third-party origins); the web app writes text with `textContent` only | `api/security.py`, `web/app.js` | done |
 | Clickjacking, MIME sniffing, referrer leaks | `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: no-referrer` | `api/security.py` | done |
@@ -42,7 +45,9 @@ Everything marked **done** is implemented and covered by `tests/test_security.py
 - The rate limit is in memory and per process; behind a proxy the client IP comes from
   `X-Forwarded-For`, which a client can spoof. The spend cap is the real backstop.
 - No authentication: the demo is public by design.
-- The live agent loop and its prompt-injection tests are not written yet (Person 2).
+- The live agent is tested against a scripted fake model only. Whether the real Nemotron model
+  resists injection as well, calls tools reliably and returns clean JSON is unverified.
+- Confidence is self-reported by the model. It gates abstention but is not calibrated.
 - Dependencies are lower-bounded, not pinned with hashes.
 
 ## Rules for everyone

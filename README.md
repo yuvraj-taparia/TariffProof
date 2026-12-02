@@ -4,8 +4,10 @@
 by cited precedent rulings. An agent on NVIDIA Nemotron (served by Nebius Token Factory) searches
 real customs rulings, asks when material or use is missing, and abstains instead of guessing.
 
-**Status: prototype skeleton.** The app runs end to end in `mock` mode with canned answers.
-The live agent, the real ruling index and the benchmark are placeholders, one per person.
+**Status.** The app runs end to end in `mock` mode with canned answers. The live Nemotron agent
+is implemented and passes its tests against a scripted fake model, but has **not been run against
+the real Nebius API yet**: with a key, run `python -m agent.check_live` first. The real ruling
+index and the benchmark are still placeholders (Person 1).
 
 ## Start in 60 seconds
 
