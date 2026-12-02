@@ -1,0 +1,92 @@
+/* Keynote-style pitch deck. No inline styles anywhere (CSP: style-src 'self'). */
+@font-face { font-family: "Inter Deck"; src: url(fonts/inter-latin-regular.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Inter Deck"; src: url(fonts/inter-latin-semibold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Inter Deck"; src: url(fonts/inter-latin-bold.woff2) format("woff2"); font-weight: 700 800; font-display: swap; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+body { font-family: "Inter Deck", -apple-system, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif; color: #F5F5F7; -webkit-font-smoothing: antialiased; }
+
+/* 1920x1080 stage, scaled to the window by keynote.js */
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: #0B0B0D; }
+.slide { position: absolute; inset: 0; padding: 128px; background: #0B0B0D; display: flex; flex-direction: column; }
+.slide[hidden] { display: none; }
+.slide.light { background: #F5F5F7; color: #1D1D1F; }
+.slide.blue { background: #0071E3; color: #F5F5F7; }
+.slide.center { justify-content: center; align-items: center; text-align: center; }
+.slide.foot { padding: 128px 128px 160px; }
+aside { display: none; }
+
+.glow { position: absolute; inset: 0; background: radial-gradient(ellipse 900px 520px at 50% 58%, rgba(41,151,255,.28), rgba(11,11,13,0) 70%); animation: fadein 2s ease both; }
+.slide.center > *:not(.glow) { position: relative; }
+
+/* Type scale: 160 / 96 / 56 / 36 / 28 */
+.eyebrow { font-size: 28px; font-weight: 600; color: #2997FF; letter-spacing: .02em; margin: 0 0 28px; }
+.light .eyebrow { color: #0066CC; }
+.blue .eyebrow { color: #F5F5F7; }
+.mega { font-size: 160px; font-weight: 700; letter-spacing: -.045em; line-height: 1; }
+.h { font-size: 96px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
+.sub { font-size: 56px; font-weight: 600; letter-spacing: -.02em; line-height: 1.12; }
+.body { font-size: 36px; font-weight: 400; line-height: 1.4; color: #A1A1A6; }
+.light .body { color: #515154; }
+.blue .body { color: #E6F0FB; }
+.small { font-size: 28px; line-height: 1.4; color: #86868B; }
+.accent { color: #2997FF; }
+.soft { color: #A1A1A6; }
+.source { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: #86868B; }
+
+/* Spacing helpers (replace inline styles) */
+.mt12 { margin-top: 12px; } .mt36 { margin-top: 36px; } .mt40 { margin-top: 40px; } .mt48 { margin-top: 48px; }
+.mt56 { margin-top: 56px; } .mt72 { margin-top: 72px; } .mt80 { margin-top: 80px; } .mt96 { margin-top: 96px; }
+.w1300 { width: 1300px; } .w1400 { width: 1400px; }
+
+/* Motion: rise out of a blur, staged. Replays each time a slide is shown. */
+@keyframes rise { from { opacity: 0; transform: translateY(56px); filter: blur(18px); } }
+@keyframes zoom { from { opacity: 0; transform: scale(.84); filter: blur(28px); } }
+@keyframes fadein { from { opacity: 0; } }
+.r { animation: rise .9s cubic-bezier(.16,1,.3,1) both; }
+.z { animation: zoom 1.1s cubic-bezier(.16,1,.3,1) both; }
+.f { animation: fadein 1s ease both; }
+.d1 { animation-delay: .1s; } .d2 { animation-delay: .2s; } .d3 { animation-delay: .3s; }
+.d4 { animation-delay: .4s; } .d5 { animation-delay: .5s; } .d6 { animation-delay: .6s; }
+@media (prefers-reduced-motion: reduce) { .r, .z, .f, .glow { animation: none; } }
+
+/* Layouts */
+.row { display: flex; gap: 24px; }
+.gap64 { gap: 64px; } .gap80 { gap: 80px; }
+.grow { flex: 1; }
+.card { flex: 1; background: #1C1C1E; border-radius: 32px; padding: 48px; display: flex; flex-direction: column; gap: 20px; }
+.light .card { background: #FFFFFF; }
+.card h3 { font-size: 36px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.card .body { font-size: 28px; }
+.card.strong { background: #0F2A47; }
+.card.strong h3 { color: #2997FF; }
+.num { font-size: 56px; font-weight: 700; color: #2997FF; letter-spacing: -.02em; }
+
+.stat { display: flex; flex-direction: column; gap: 16px; }
+.stat .big { font-size: 136px; font-weight: 700; letter-spacing: -.045em; line-height: 1; color: #2997FF; }
+.stat .big.grey { color: #86868B; }
+.stat .body { font-size: 28px; }
+.stat .n44 { font-size: 44px; font-weight: 700; color: #2997FF; }
+.vs { color: #86868B; font-weight: 600; }
+
+.flow { display: flex; align-items: stretch; gap: 20px; margin-top: 72px; }
+.flow .card { padding: 36px; }
+.flow .arrow { width: 48px; display: flex; align-items: center; justify-content: center; font-size: 48px; color: #2997FF; font-weight: 300; }
+
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-top: 56px; }
+.grid3 .card { padding: 40px; }
+.grid3 .span2 { grid-column: span 2; }
+
+.tbl { width: 1664px; border-collapse: collapse; margin-top: 48px; }
+.tbl th { font-size: 24px; font-weight: 600; color: #86868B; text-align: left; padding: 0 24px 20px 0; border-bottom: 1px solid #3A3A3C; }
+.tbl td { font-size: 28px; white-space: nowrap; color: #F5F5F7; padding: 14px 24px 14px 0; border-bottom: 1px solid #2C2C2E; font-variant-numeric: tabular-nums; }
+.tbl tr.ours td { color: #2997FF; font-weight: 700; }
+
+a.btn { display: inline-block; font-size: 28px; font-weight: 600; color: #F5F5F7; background: #0071E3; border-radius: 999px; padding: 20px 44px; text-decoration: none; }
+a.btn:focus-visible { outline: 4px solid #F5F5F7; outline-offset: 4px; }
+
+/* Controls (outside the stage, unscaled) */
+.controls { position: fixed; right: 24px; bottom: 20px; display: flex; align-items: center; gap: 12px; color: #86868B; font: 600 14px/1 "Inter Deck", -apple-system, sans-serif; opacity: .35; transition: opacity .3s; }
+.controls:hover, .controls:focus-within { opacity: 1; }
+.controls button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #3A3A3C; background: #1C1C1E; color: #F5F5F7; font: inherit; cursor: pointer; }
