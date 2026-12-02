@@ -28,7 +28,13 @@ async function api(path, body) {
   let data = null;
   try { data = await response.json(); } catch (_) { /* non-JSON error body */ }
   if (!response.ok) {
-    const detail = data && typeof data.detail === "string" ? data.detail : "Request failed";
+    let detail = data && typeof data.detail === "string" ? data.detail : "Request failed";
+    // Validation errors carry a field and a reason: show those instead of "Invalid request".
+    const first = data && Array.isArray(data.errors) ? data.errors[0] : null;
+    if (first && typeof first.message === "string") {
+      const field = typeof first.field === "string" && first.field ? `${first.field}: ` : "";
+      detail = `${field}${first.message.replace(/^String should have/, "needs")}`;
+    }
     if (response.status === 401 && window.TPAuth) window.TPAuth.requireLogin(detail);
     throw new Error(`${detail} (${response.status})`);
   }
