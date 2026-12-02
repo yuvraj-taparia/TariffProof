@@ -152,7 +152,11 @@ def classify(description: str, answers: dict[str, str] | None = None, model: str
         result["latency_ms"] = int((time.perf_counter() - started) * 1000)
         return result
 
-    key = (clean_text(description, 2000).lower(), tuple(sorted(answers.items())), model or "")
+    # The search backend is part of the key: while the ruling index is still being built the
+    # agent sees only placeholder rulings, and an answer from that window must never be
+    # replayed once the real index is up. The key is taken before the agent runs, so a request
+    # that straddles the switch is filed under the old backend too.
+    key = (clean_text(description, 2000).lower(), tuple(sorted(answers.items())), model or "", search.backend())
     if _cache_enabled():
         with _cache_lock:
             if key in _cache:

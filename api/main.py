@@ -79,7 +79,13 @@ async def _lifespan(_app: FastAPI):
     # First start on a new host: build the ruling index from the bundled corpus in the background.
     # The server answers immediately (mock rulings) and switches to the real index when it is ready.
     threading.Thread(target=_start_up, name="index-build", daemon=True).start()
-    yield
+    try:
+        yield
+    finally:
+        _stopping.set()  # queued warm-up items return at once, so shutdown is not held up
+
+
+_stopping = threading.Event()
 
 
 WARM_EXAMPLES = (
@@ -93,8 +99,13 @@ def _start_up() -> None:
 
     A restart or redeploy empties the answer cache, and the first live answer takes 5 to 30
     seconds. Warming the examples and the sample catalogue here means a visitor never pays
-    that wait for them. Live mode only, real index only, three at a time, about 5 cents per
-    start. Set WARMUP=0 to switch it off. Any failure is ignored: this is a convenience.
+    that wait for them. Live mode only, real index only, three at a time. Any failure is
+    ignored: this is a convenience.
+
+    Cost: about 20 paid agent runs (a few cents) on EVERY process start. On a host that sleeps
+    when idle that includes every wake-up, whoever caused it, and MAX_SPEND_USD is counted per
+    process, so it does not add up across wakes. Set WARMUP=0 to switch the warm-up off once
+    the demo is over.
     """
     try:
         if search.ensure_index() != "sqlite" or mode() != "live" or os.getenv("WARMUP", "1") != "1":
@@ -112,6 +123,8 @@ def _start_up() -> None:
 
 
 def _warm_one(description: str) -> None:
+    if _stopping.is_set():
+        return
     try:
         classify(description)
     except Exception:

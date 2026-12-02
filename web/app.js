@@ -139,7 +139,10 @@ function renderResult(container, result, description) {
 function splitRuling(snippet) {
   const raw = String(snippet || "");
   const match = raw.match(/^\s*HTS US Code\s*->\s*([^\n]*?)\s*(?:\n|Reasoning\s*->|$)/i);
-  const code = match && /^\d{4}\.\d{2}(\.\d{2,4})?$/.test(match[1].trim()) ? match[1].trim() : "";
+  // About one ruling in five names several codes ("8477.10.9015; 8480.71.8045"): show them all.
+  const found = (match ? match[1] : "").match(/\b\d{4}\.\d{2}(?:\.\d{4}|\.\d{2}(?:\.\d{2})?)?\b/g) || [];
+  const codes = [...new Set(found)];
+  const code = codes.length > 3 ? `${codes.slice(0, 3).join(", ")} …` : codes.join(", ");
   let text = raw.replace(/^[\s\S]*?Reasoning\s*->\s*/i, "").replace(/\s+/g, " ").trim();
   if (text.length > 360) {
     const cut = text.slice(0, 360);
@@ -150,9 +153,14 @@ function splitRuling(snippet) {
 }
 
 let lastAnswers = null;
+// The newest request owns the result area. A slower, older answer that arrives later is
+// dropped, so it cannot overwrite the card (or the question form) of a newer request.
+let singleSeq = 0;
 
 async function classifyOne(description, answers) {
   if (!description) return;
+  singleSeq += 1;
+  const seq = singleSeq;
   lastAnswers = answers || null;
   const button = $("single-submit");
   showError($("single-error"), "");
@@ -162,12 +170,14 @@ async function classifyOne(description, answers) {
     "Searching precedent customs rulings and reading the closest ones. This usually takes 5 to 15 seconds."));
   try {
     const result = await api("/api/classify", answers ? { description, answers } : { description });
+    if (seq !== singleSeq) return;
     renderResult($("single-result"), result, description);
   } catch (error) {
+    if (seq !== singleSeq) return;
     clear($("single-result"));
     showError($("single-error"), error.message);
   } finally {
-    button.disabled = false;
+    if (seq === singleSeq) button.disabled = false;
   }
 }
 
@@ -273,6 +283,7 @@ $("photo-file").addEventListener("change", async (event) => {
   showError($("single-error"), "");
   const preview = $("photo-preview");
   const input = event.target;
+  let seq = null;
   try {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Use a JPEG, PNG or WebP photo.");
     if (file.size > MAX_PHOTO_INPUT) throw new Error("Photo is larger than 15 MB.");
@@ -280,9 +291,13 @@ $("photo-file").addEventListener("change", async (event) => {
     const image = await shrinkPhoto(file);
     preview.src = image;
     preview.hidden = false;
+    singleSeq += 1;                    // the photo now owns the result area
+    seq = singleSeq;
+    $("single-submit").disabled = false;
     clear($("single-result"));
     $("single-result").append(el("p", "meta", "Reading the photo..."));
     const data = await api("/api/classify-photo", { image });
+    if (seq !== singleSeq) return;     // a newer request took over while the photo was read
     lastAnswers = null;
     if (data.description) $("description").value = data.description;
     renderResult($("single-result"), data.result, data.description || "");
@@ -292,6 +307,7 @@ $("photo-file").addEventListener("change", async (event) => {
       $("single-result").prepend(seen);
     }
   } catch (error) {
+    if (seq !== null && seq !== singleSeq) return;
     clear($("single-result"));
     showError($("single-error"), error.message);
   } finally {

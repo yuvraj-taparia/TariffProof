@@ -52,6 +52,18 @@ def test_warmup_survives_failures(monkeypatch):
     main._start_up()   # must not raise
 
 
+def test_warmup_stops_making_calls_once_the_server_is_shutting_down(monkeypatch):
+    seen = _spy(monkeypatch)
+    monkeypatch.setattr(main.search, "ensure_index", lambda: "sqlite")
+    monkeypatch.setenv("TARIFFPROOF_MODE", "live")
+    main._stopping.set()
+    try:
+        main._start_up()
+    finally:
+        main._stopping.clear()
+    assert seen == []
+
+
 def test_warmup_survives_index_failure(monkeypatch):
     def boom():
         raise OSError("disk")

@@ -335,6 +335,22 @@ def test_repeated_input_is_served_from_cache(monkeypatch):
     assert len(fake.calls) == 2
 
 
+def test_answer_from_the_index_build_window_is_not_replayed_on_the_real_index(monkeypatch):
+    # While the index is being built the agent sees placeholder rulings. Such an answer must
+    # not come back from the cache once the real index is up.
+    fake = use(monkeypatch, [final({**GOOD, "confidence": 0.1})])
+    monkeypatch.setattr(agent.search, "backend", lambda: "mock")
+    agent.classify("Boys rain jacket", model=FAST)
+    agent.classify("Boys rain jacket", model=FAST)
+    assert len(fake.calls) == 1                     # same backend: served from cache
+
+    monkeypatch.setattr(agent.search, "backend", lambda: "sqlite")
+    agent.classify("Boys rain jacket", model=FAST)
+    assert len(fake.calls) == 2                     # backend changed: computed again
+    agent.classify("Boys rain jacket", model=FAST)
+    assert len(fake.calls) == 2
+
+
 # ---------- batch ----------
 
 def test_batch_runs_concurrently_and_isolates_a_failing_item(monkeypatch):
