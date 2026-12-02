@@ -165,7 +165,8 @@ def test_model_that_never_stops_calling_tools_is_cut_off(monkeypatch):
     assert result["abstain"] is True and result["code6"] is None
     assert len(fake.calls) == agent.MAX_STEPS + 1
     assert fake.calls[-1].get("tool_choice") == "none"
-    assert "Do not call any more tools" in fake.calls[-1]["messages"][-1]["content"]
+    assert "Stop calling tools" in fake.calls[-1]["messages"][-1]["content"]
+    assert fake.calls[-1].get("response_format") == {"type": "json_object"}
 
 
 def test_unknown_tool_ends_the_run(monkeypatch):

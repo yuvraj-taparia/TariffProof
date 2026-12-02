@@ -54,17 +54,25 @@ function renderProof(data) {
   }
   const table = el("table");
   const head = el("tr");
-  ["Arm", "Model", "6-digit accuracy (95% interval)", "Right code in top 3", "Cost per 1,000", "Median latency"]
+  ["Arm", "Model", "6-digit accuracy (95% interval)", "Cleared without a human", "Right when cleared", "Cost per 1,000", "Median latency"]
     .forEach((label) => head.append(el("th", null, label)));
   table.append(head);
+  const names = {
+    bm25_top1_no_model: "Search only, no model",
+    open_zero_shot: "Nemotron, no search",
+    open_retrieval: "Nemotron + search, one call",
+    closed_zero_shot: "Closed model, no search",
+    closed_retrieval: "Closed model + search",
+    nemotron_agent: "TariffProof agent (the product)",
+  };
   arms.forEach((arm) => {
     const row = el("tr");
-    const top3 = typeof arm.top3_acc6 === "number" ? arm.top3_acc6 : arm.hit3_acc6;
     row.append(
-      el("td", null, arm.label || arm.name),
+      el("td", null, names[arm.name] || arm.label || arm.name),
       el("td", "mono", arm.model || "none"),
       el("td", "key", pct(arm.acc6) + interval(arm)),
-      el("td", null, pct(top3)),
+      el("td", null, pct(arm.coverage)),
+      el("td", null, pct(arm.selective_acc6)),
       el("td", null, typeof arm.cost_per_1k_usd === "number" ? `$${arm.cost_per_1k_usd.toFixed(2)}` : "n/a"),
       el("td", null, typeof arm.p50_ms === "number" ? `${arm.p50_ms} ms` : "n/a"),
     );

@@ -86,6 +86,13 @@ def chat(messages, *, model=None, tools=None, tool_choice=None, response_format=
             kwargs["tool_choice"] = tool_choice
     if response_format:
         kwargs["response_format"] = response_format
+    # The Nemotron models on Token Factory are reasoning models. Left alone they spend the whole
+    # token budget thinking and return no content (measured 2 Dec 2026). "none" switches that
+    # off: answers arrive in under a second. Set REASONING_EFFORT=low|medium to compare, or
+    # empty to send nothing.
+    effort = os.getenv("REASONING_EFFORT", "none").strip()
+    if effort:
+        kwargs["reasoning_effort"] = effort
 
     response = _get_client().chat.completions.create(**kwargs)
 

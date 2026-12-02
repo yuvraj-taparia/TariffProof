@@ -80,13 +80,19 @@ TOOLS = [
 ]
 
 _TASK = (
-    "Classify the product below into a 6-digit HS code. Search the precedent rulings first, "
-    "then answer with the JSON object described in your rules."
+    "Classify the product below into a 6-digit HS code. Work efficiently: one search_rulings "
+    "call usually gives enough evidence, because every hit already shows the ruling text and "
+    "its HTS code. Call get_ruling only when a hit is cut off and decisive, and ask for several "
+    "rulings in one turn, never one per turn. You have at most 4 tool rounds. Then answer with "
+    "the JSON object described in your rules and nothing else: no analysis outside the JSON."
 )
 _FINAL_NUDGE = (
-    "You have used all tool rounds. Do not call any more tools. Reply now with the final JSON "
-    "object only. If the evidence is not sufficient, set \"abstain\": true."
+    "Stop calling tools. Reply now with the final JSON object only, with no text before or "
+    "after it. Write the fields in this order: reasoning (under 80 words, compare the product "
+    "with the closest ruling), citations, code6, code10, confidence, abstain, question. "
+    "If the evidence is not sufficient, set \"abstain\": true."
 )
+_JSON_MODE = {"type": "json_object"}
 _NO_MORE_QUESTIONS = (
     "The user has already answered a clarifying question and cannot be asked again. "
     "Decide with the information you have, or abstain."
@@ -260,8 +266,9 @@ def _tool_search(args: dict, seen: set[str]) -> str:
     hits = search.search_rulings(clean_text(str(args.get("query", "")), 500), k=max(1, min(k, 8)))
     for hit in hits:
         seen.add(hit["ruling_id"])
+    per_hit = max(200, min(600, 3000 // max(1, len(hits))))  # keep the whole list inside the result cap
     slim = [
-        {"ruling_id": h["ruling_id"], "question": h["title"][:200], "ruling": h["snippet"][:350], "hts_code": h["code"]}
+        {"ruling_id": h["ruling_id"], "question": h["title"][:160], "ruling": h["snippet"][:per_hit], "hts_code": h["code"]}
         for h in hits
     ]
     return json.dumps({"results": slim})
@@ -297,15 +304,28 @@ def _ground_citations(parsed: dict, seen: set[str]) -> None:
 
 
 def _chat(messages: list, model: str, final: bool):
-    """One model call. On the forced final turn tools are switched off."""
+    """One model call. On the forced final turn tools are switched off and JSON mode is on.
+
+    Nemotron models think out loud in the message content; JSON mode is what keeps the final
+    answer parseable. Backends differ in which combinations they accept, so fall back in steps.
+    """
     if not final:
-        return llm.chat(messages, model=model, tools=TOOLS, max_tokens=900)
-    try:
-        return llm.chat(messages, model=model, tools=TOOLS, tool_choice="none", max_tokens=900)
-    except (llm.BudgetExceeded, llm.LLMUnavailable):
-        raise
-    except Exception:  # some OpenAI-compatible backends reject tool_choice="none"
-        return llm.chat(messages, model=model, max_tokens=900)
+        return llm.chat(messages, model=model, tools=TOOLS, max_tokens=1200)
+    attempts = (
+        {"tools": TOOLS, "tool_choice": "none", "response_format": _JSON_MODE},
+        {"tools": TOOLS, "tool_choice": "none"},
+        {"response_format": _JSON_MODE},
+        {},
+    )
+    last_error: Exception | None = None
+    for extra in attempts:
+        try:
+            return llm.chat(messages, model=model, max_tokens=2000, **extra)
+        except (llm.BudgetExceeded, llm.LLMUnavailable):
+            raise
+        except Exception as exc:
+            last_error = exc
+    raise last_error  # type: ignore[misc]
 
 
 def _run_agent(description: str, answers: dict[str, str], model: str) -> dict:
@@ -327,6 +347,12 @@ def _run_agent(description: str, answers: dict[str, str], model: str) -> dict:
             tool_calls = list(getattr(message, "tool_calls", None) or [])
             if final or not tool_calls:
                 parsed = _parse_final(getattr(message, "content", None))
+                if not parsed and not final:
+                    # The model answered in prose instead of JSON: ask once more, in JSON mode.
+                    messages.append({"role": "user", "content": _FINAL_NUDGE})
+                    message, call_cost = _chat(messages, model, True)
+                    cost += call_cost
+                    parsed = _parse_final(getattr(message, "content", None))
                 if not parsed:
                     return _abstention(model, cost, _BACKEND_TROUBLE)
                 _ground_citations(parsed, seen)

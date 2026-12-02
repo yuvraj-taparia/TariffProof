@@ -211,6 +211,68 @@ def run_model_arm(name: str, model: str, rows: list[dict], call: Callable, use_r
     }
 
 
+# ---------- arm 6: the product itself ----------
+
+AGENT_ARM = "nemotron_agent"
+
+
+def agent_arm(rows: list[dict], workers: int = 6, cache_dir: Path | None = CACHE_DIR) -> dict:
+    """The full TariffProof agent (tool loop, guardrail, escalation), exactly as the API runs it.
+
+    Besides plain accuracy this reports what matters for a tool that may abstain: the share of
+    items it clears on its own (coverage) and how often a cleared item is right (selective_acc6).
+    """
+    if not os.getenv("NEBIUS_API_KEY", "").strip():
+        sys.exit("NEBIUS_API_KEY is not set: the agent arm cannot run.")
+    os.environ["TARIFFPROOF_MODE"] = "live"
+    os.environ["CLASSIFY_CACHE"] = "0"
+    from agent import llm
+    from agent.classify import classify
+
+    label = f"{llm.fast_model()} -> {llm.strong_model()}"
+
+    def one(row: dict) -> dict:
+        key = hashlib.sha256(f"{AGENT_ARM}|{label}|{row['question']}".encode("utf-8")).hexdigest()
+        path = cache_dir / AGENT_ARM / f"{key}.json" if cache_dir else None
+        if path and path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+        started = time.perf_counter()
+        try:
+            result = classify(row["question"])
+        except Exception as exc:  # one failed item must not kill a paid run
+            return {"code": None, "abstain": True, "cost": None, "ms": (time.perf_counter() - started) * 1000,
+                    "error": type(exc).__name__}
+        record = {
+            "code": result["code10"] or result["code6"], "abstain": result["abstain"],
+            "asked": bool(result["question"]), "cost": result["cost_usd"], "model": result["model"],
+            "ms": (time.perf_counter() - started) * 1000, "error": None,
+        }
+        if path:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(record), encoding="utf-8")
+        return record
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        records = list(pool.map(one, rows))
+    scored = _score(rows, [record["code"] for record in records])
+    cleared = [(row, record) for row, record in zip(rows, records) if not record["abstain"] and record["code"]]
+    cleared_hits = [record["code"][:6] == row["code"][:6] for row, record in cleared]
+    costs = [record["cost"] for record in records if record["cost"] is not None]
+    return {
+        "name": AGENT_ARM, "label": "TariffProof agent (the product)", "model": label, **scored,
+        "top3_acc6": None,
+        "coverage": round(len(cleared) / len(rows), 4),
+        "selective_acc6": round(sum(cleared_hits) / len(cleared), 4) if cleared else None,
+        "selective_acc6_ci": bootstrap_ci(cleared_hits) if cleared else None,
+        "asked_question": round(sum(bool(record.get("asked")) for record in records) / len(rows), 4),
+        "escalated": round(sum(record.get("model") == llm.strong_model() for record in records) / len(rows), 4),
+        "cost_per_1k_usd": round(sum(costs) / len(costs) * 1000, 4) if costs else None,
+        "p50_ms": _percentile([r["ms"] for r in records], 0.5),
+        "p95_ms": _percentile([r["ms"] for r in records], 0.95),
+        "errors": sum(record["error"] is not None for record in records),
+    }
+
+
 # ---------- results file ----------
 
 def write_results(new_arms: list[dict], n: int) -> dict:
@@ -245,7 +307,7 @@ def write_results(new_arms: list[dict], n: int) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="TariffProof benchmark")
-    parser.add_argument("--arm", default="retrieval", choices=("retrieval", "all", *MODEL_ARMS))
+    parser.add_argument("--arm", default="retrieval", choices=("retrieval", "all", "agent", *MODEL_ARMS))
     parser.add_argument("--n", type=int, default=50)
     parser.add_argument("--no-write", action="store_true", help="print only, leave eval/results.json alone")
     args = parser.parse_args()
@@ -264,6 +326,8 @@ def main() -> None:
     for arm in wanted:
         if arm == "retrieval":
             arms.append(retrieval_arm(rows))
+        elif arm == "agent":
+            arms.append(agent_arm(rows))
         else:
             call, model = _open_call() if arm.startswith("open_") else _closed_call()
             arms.append(run_model_arm(arm, model, rows, call, use_retrieval=arm.endswith("_retrieval")))
